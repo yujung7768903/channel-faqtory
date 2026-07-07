@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>FAQ 홈</title></head>
+<body>
+<p>배송은 언제 되나요? 3일 내 발송됩니다.</p>
+<a href="sub.html">교환 안내</a>
+<a href="https://example.com/external">외부 링크</a>
+<div id="lazy"></div>
+<div style="height:2000px"></div>
+<script>
+window.addEventListener('scroll', function () {
+  if (window.scrollY + window.innerHeight >= document.body.scrollHeight - 5) {
+    document.getElementById('lazy').innerText = '지연 로딩된 콘텐츠: 스크롤해야 보입니다.';
+  }
+});
+</script>
+</body>
+</html>
