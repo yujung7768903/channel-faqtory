@@ -1,0 +1,8 @@
+{
+  "name": "channel-faqtory",
+  "version": "0.1.0",
+  "description": "FAQ URL을 입력하면 페이지(및 하위 페이지)를 수집해 채널톡(Channel Talk) FAQ 일괄 등록용 엑셀 파일을 생성합니다.",
+  "author": {
+    "name": "yujung7768903"
+  }
+}
