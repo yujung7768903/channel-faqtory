@@ -1,0 +1,17 @@
+{
+  "name": "channel-faqtory",
+  "version": "0.1.0",
+  "description": "FAQ URL을 입력하면 페이지(및 하위 페이지)를 수집해 채널톡(Channel Talk) FAQ 일괄 등록용 엑셀 파일을 생성합니다.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Channel FAQtory",
+    "shortDescription": "FAQ URL → 채널톡 일괄등록 엑셀 생성",
+    "longDescription": "FAQ 관련 URL을 입력하면 같은 도메인의 하위 페이지까지 수집하고, 채널톡(Channel Talk) FAQ 일괄 등록 템플릿 형식의 엑셀 파일을 자동 생성합니다.",
+    "developerName": "yujung7768903",
+    "category": "Developer Tools",
+    "capabilities": ["Instructions"],
+    "defaultPrompt": [
+      "이 URL로 채널톡 FAQ 엑셀 만들어줘: <url>"
+    ]
+  }
+}
