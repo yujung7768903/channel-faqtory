@@ -71,7 +71,12 @@ def crawl(start_url: str, max_pages: int = DEFAULT_MAX_PAGES) -> dict:
             raise RuntimeError(f"failed to load start URL {start_url}: {exc}") from exc
         pages.append(first)
 
-        links = _collect_links(page, start_url, base_netloc)
+        try:
+            links = _collect_links(page, start_url, base_netloc)
+        except PlaywrightError as exc:
+            browser.close()
+            raise RuntimeError(f"failed to collect links from {start_url}: {exc}") from exc
+
         for link in links:
             if len(pages) >= max_pages:
                 warnings.append(f"max_pages ({max_pages}) reached; stopped before {link}")

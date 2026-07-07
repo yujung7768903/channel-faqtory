@@ -45,6 +45,36 @@ def test_entry_to_row_truncates_overlong_fields():
     assert len(row[13]) == 500
 
 
+def test_entry_to_row_sanitizes_formula_injection():
+    entry = {
+        "questions": ["=1+1인가요?"],
+        "answer": '=HYPERLINK("http://evil.example","click")',
+        "language": "ko",
+    }
+    row = we.entry_to_row(entry)
+    # Guarded with a leading "'" so openpyxl/Excel treat it as literal text.
+    assert row[2].startswith("'=")
+    assert row[13].startswith("'=")
+    assert len(row[2]) <= we.MAX_QUESTION_LEN
+    assert len(row[13]) <= we.MAX_ANSWER_LEN
+
+    # Written to a real workbook, the cell must not be a live formula.
+    with tempfile.TemporaryDirectory() as tmp:
+        prefix = os.path.join(tmp, "faq_upload")
+        paths = we.write_faq_files([entry], TEMPLATE, prefix)
+        wb = openpyxl.load_workbook(paths[0])
+        ws = wb["FAQs(Fix Me)"]
+        assert ws.cell(row=2, column=3).data_type != "f"
+        assert ws.cell(row=2, column=14).data_type != "f"
+
+
+def test_entry_to_row_does_not_prefix_safe_text():
+    entry = {"questions": ["배송은 언제 되나요?"], "answer": "3일 내 발송됩니다."}
+    row = we.entry_to_row(entry)
+    assert row[2] == "배송은 언제 되나요?"
+    assert row[13] == "3일 내 발송됩니다."
+
+
 def test_chunk_entries_splits_at_1000():
     entries = [{"questions": ["q"], "answer": "a"} for _ in range(1001)]
     chunks = we.chunk_entries(entries)

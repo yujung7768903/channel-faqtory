@@ -15,6 +15,7 @@ MAX_QUESTION_LEN = 100
 MAX_ANSWER_LEN = 500
 MAX_ROWS_PER_FILE = 1000
 SHEET_NAME = "FAQs(Fix Me)"
+FORMULA_TRIGGER_CHARS = ("=", "+", "-", "@")
 HEADER = (
     ["id", "language"]
     + [f"question{i}" for i in range(1, QUESTION_COLS + 1)]
@@ -35,15 +36,35 @@ def truncate(text: str, max_len: int) -> str:
     return text[: max_len - 1].rstrip() + "…"
 
 
+def sanitize_formula(text: str) -> str:
+    """Neutralize leading formula-trigger characters (CWE-1236) so openpyxl/Excel
+    write the value as literal text instead of a live formula. Crawled FAQ content
+    is untrusted and may start with =, +, -, or @.
+    """
+    if text is None:
+        return text
+    text = str(text)
+    if text.startswith(FORMULA_TRIGGER_CHARS):
+        return "'" + text
+    return text
+
+
 def entry_to_row(entry: dict) -> list:
-    questions = [truncate(q, MAX_QUESTION_LEN) for q in entry.get("questions", [])]
+    # Sanitize before truncating: truncate() enforces the final length cap, so
+    # doing it last guarantees the added "'" guard can never push a cell over
+    # MAX_QUESTION_LEN/MAX_ANSWER_LEN (sanitize-then-truncate keeps the prefix
+    # inside the bound; truncate-then-sanitize could push an already-max-length
+    # cell one character over).
+    questions = [
+        truncate(sanitize_formula(q), MAX_QUESTION_LEN) for q in entry.get("questions", [])
+    ]
     questions = questions[:QUESTION_COLS]
     questions += [None] * (QUESTION_COLS - len(questions))
     return (
         [None]  # id: 항상 빈 값 (신규 등록 전용)
         + [entry.get("language", "ko")]
         + questions
-        + [truncate(entry.get("answer", ""), MAX_ANSWER_LEN)]
+        + [truncate(sanitize_formula(entry.get("answer", "")), MAX_ANSWER_LEN)]
         + [entry.get("publishState", "unpublished")]
     )
 
