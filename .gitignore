@@ -1,0 +1,10 @@
+# IDE
+.idea/
+
+# OS
+.DS_Store
+
+# Log
+logs
+
+venv
