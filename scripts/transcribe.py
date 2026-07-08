@@ -22,5 +22,39 @@ def _discover_audio_files(extract_dir: Path) -> list:
     )
 
 
+def _safe_extract(zf: zipfile.ZipFile, extract_dir: Path) -> None:
+    # ponytail: zip-slip guard (CWE-22) — zip entries are untrusted user input;
+    # extractall() alone follows "../" paths outside extract_dir.
+    resolved_root = extract_dir.resolve()
+    for member in zf.namelist():
+        target = (extract_dir / member).resolve()
+        if not (target == resolved_root or resolved_root in target.parents):
+            raise RuntimeError(f"unsafe zip entry path: {member}")
+    zf.extractall(extract_dir)
+
+
+def _load_model(model_size: str):
+    from faster_whisper import WhisperModel
+    return WhisperModel(model_size)
+
+
+def transcribe_zip(zip_path: str, model_size: str = DEFAULT_MODEL_SIZE, model=None) -> dict:
+    recordings, warnings = [], []
+    extract_dir = Path(tempfile.mkdtemp(prefix="faqtory_audio_"))
+    try:
+        with zipfile.ZipFile(zip_path) as zf:
+            _safe_extract(zf, extract_dir)
+
+        audio_files = _discover_audio_files(extract_dir)
+        if not audio_files:
+            raise RuntimeError(f"no audio files found in {zip_path}")
+
+        # Task 3 fills in the per-file transcription loop here.
+    finally:
+        shutil.rmtree(extract_dir, ignore_errors=True)
+
+    return {"recordings": recordings, "warnings": warnings}
+
+
 if __name__ == "__main__":
     pass
