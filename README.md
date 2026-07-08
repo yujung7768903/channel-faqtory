@@ -16,8 +16,41 @@ python3 -m playwright install chromium
 
 ## 동작 방식
 
-1. `scripts/crawl.py`가 입력 URL과 같은 도메인의 depth-1 하위 페이지까지, 스크롤로 지연 로딩되는 콘텐츠까지 수집합니다 (최대 30페이지).
-2. 에이전트가 수집된 텍스트를 읽고 채널톡 FAQ 템플릿 규칙에 맞춰 질문/답변을 만듭니다.
-3. `scripts/write_excel.py`가 공식 템플릿(`assets/faq_upload_template_ko.xlsx`) 형식으로 엑셀 파일을 생성합니다. 1,000행을 넘으면 여러 파일로 나눕니다.
+| 단계 | 담당 | 내용 |
+|---|---|---|
+| 1. 플러그인 루트 탐색 | 셸 | `CLAUDE_PLUGIN_ROOT` 환경 변수, Codex/Claude 플러그인 캐시 경로를 순서대로 확인해 `scripts/`가 있는 위치를 찾음 |
+| 2. 크롤링 | `scripts/crawl.py` | 입력 URL과 같은 도메인의 depth-1 하위 페이지까지, 스크롤 지연 로딩 콘텐츠까지 수집(최대 30페이지). 단일/페이지네이션/무한스크롤 구조 자동 감지, 실패 페이지는 `warnings`에 기록 후 계속 진행. 크롤 자체가 실패(종료 코드 ≠ 0)하면 즉시 중단하고 엑셀은 만들지 않음 |
+| 3. FAQ 추출 | 에이전트 (코드 아님) | 페이지를 URL 기준 중복 제거 후, 원문에서 대표 질문(`question1`), 항상 채우는 paraphrase 2개(`question2/3`), 근거 있을 때만 채우는 추가 변형(`question4~11`), 500자 이내 답변, 언어 코드, `publishState: unpublished` 생성. 고유 페이지 9개 이상이면 4개 배치로 나눠 서브에이전트 4개 병렬 실행 후 배치 간 중복도 재병합 |
+| 4. 엑셀 생성 | `scripts/write_excel.py` | 공식 템플릿(`assets/faq_upload_template_ko.xlsx`)으로 엑셀 생성, 1,000행 초과 시 `faq_upload_1.xlsx`, `faq_upload_2.xlsx`처럼 자동 분할 |
+| 5. 요약 보고 | 에이전트 | 생성된 FAQ 수, 생성 파일 목록, 스킵된 페이지 수, 감지된 크롤 전략(single/pagination/infinite) 보고 |
 
 신규 FAQ 등록 전용이며(`id` 컬럼은 항상 빈 값), 생성 직후 사용자 검토 없이 파일을 만들고 요약 리포트를 보여줍니다.
+
+### 3단계 상세: 서브에이전트 병렬 처리
+
+| 고유 페이지 수 | 처리 방식 |
+|---|---|
+| 8개 이하 | 에이전트가 직접 순차 처리 |
+| 9개 이상 | 4개 배치로 균등 분할 → `Agent` 도구(subagent_type: general-purpose)를 한 메시지에서 4번 동시 호출 |
+
+각 서브에이전트는 (a) 추출 규칙 전문, (b) 담당 배치의 페이지 URL+원문, (c) 결과를 배치별 파일(`faqtory_entries_batch_<N>.json`)에 쓰라는 지시를 프롬프트로 받아 독립적으로 작업합니다. 모든 배치가 끝나면 결과를 합치고, 배치 경계를 넘어 같은/비슷한 질문이 있으면 한 번 더 병합해 최종 파일로 저장합니다.
+
+### 3단계 상세: 질문(question1~11) 생성 규칙
+
+| 필드 | 채우는 기준 |
+|---|---|
+| `question1` | 필수. 원문의 대표 질문을 100자 이내로 요약 |
+| `question2`, `question3` | 항상 채움. 원문에 다른 표현이 없어도 같은 의미를 다른 문장으로 paraphrase 생성 |
+| `question4`~`question11` | 조건부. 원문에 실제로 다르게 표현된 같은 질문이 있을 때만 채우고, 없으면 빈 값 유지 — 근거 없이 지어내지 않음 |
+
+여러 페이지가 같거나 비슷한 질문을 다루면 하나의 항목으로 합쳐 중복 등록을 방지합니다.
+
+## 로컬에서 플러그인 실행
+설치
+```shell
+/plugin install channel-faqtory@channel-faqtory
+```
+삭제
+```shell
+/plugin uninstall channel-faqtory@channel-faqtory
+```
