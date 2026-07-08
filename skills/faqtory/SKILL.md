@@ -9,6 +9,8 @@ FAQ 관련 URL 하나로 채널톡 FAQ 일괄 등록용 엑셀 파일을 자동 
 
 ## Instructions
 
+**진행 상황 안내는 항상 한국어로.** 크롤링 진행, 도구 설치/환경 문제, 추출 진행, 경고 등 모든 중간 과정 메시지를 한국어로 출력하세요 (최종 요약뿐 아니라 중간 과정 전부).
+
 1. **플러그인 루트 찾기**
 
 ```bash
@@ -54,21 +56,24 @@ python3 "$PLUGIN_ROOT/scripts/crawl.py" "<사용자가 입력한 URL>" --output 
 
 병렬 처리를 했다면 `/tmp/faqtory_entries_batch_1.json`부터 `_4.json`까지 **배치 번호 순서대로(1→2→3→4)** 이어붙여 합치세요 (각 배치 내부 순서도 유지) — 이렇게 하면 전체 순서가 원래 크롤링 순서와 같아집니다. 배치 경계를 넘어 동일/유사한 질문이 있으면 한 번 더 병합하되, 병합 시에는 더 먼저 등장한 항목의 위치를 유지하세요. 최종 결과를 `/tmp/faqtory_entries.json`으로 저장하세요. 병렬 처리를 하지 않았다면 처음부터 이 경로에 직접 저장하세요.
 
+`/tmp/faqtory_entries.json`을 저장한 직후, 같은 자리에서 전체 항목의 `language` 값 중 가장 많이 등장한 ISO 639-1 코드(동률이면 먼저 등장한 언어)를 `/tmp/faqtory_lang.txt`에 줄바꿈 없이 저장하세요 (4단계 파일명에 재사용 — 다시 셀 필요 없게).
+
 추출된 FAQ가 0건이면 사용자에게 보고하고 4단계를 건너뛰세요 (빈 엑셀을 생성하지 마세요).
 
 4. **엑셀 생성**
 
-프로젝트 루트에 `bulk-fqa-from-url/` 디렉터리를 만들고, 그 안에 `fqa_{yyyyMMddHHmmss}.xlsx` (실행 시각 기준)로 저장하세요.
+프로젝트 루트에 `bulk-fqa-from-url/` 디렉터리를 만들고, 그 안에 `fqa_{lang}_{yyyyMMddHHmmss}.xlsx` (실행 시각 기준)로 저장하세요. `{lang}`은 3단계에서 저장해 둔 `/tmp/faqtory_lang.txt` 값을 그대로 씁니다 (다시 셀 필요 없음).
 
 ```bash
 mkdir -p ./bulk-fqa-from-url
 TS="$(date +%Y%m%d%H%M%S)"
+LANG_CODE="$(cat /tmp/faqtory_lang.txt)"
 python3 "$PLUGIN_ROOT/scripts/write_excel.py" /tmp/faqtory_entries.json \
   --template "$PLUGIN_ROOT/assets/faq_upload_template_ko.xlsx" \
-  --output-prefix "./bulk-fqa-from-url/fqa_${TS}"
+  --output-prefix "./bulk-fqa-from-url/fqa_${LANG_CODE}_${TS}"
 ```
 
-- 1,000행 초과 시 자동으로 여러 파일(`fqa_${TS}_1.xlsx`, `fqa_${TS}_2.xlsx`, ...)로 분할됩니다.
+- 1,000행 초과 시 자동으로 여러 파일(`fqa_${LANG_CODE}_${TS}_1.xlsx`, `fqa_${LANG_CODE}_${TS}_2.xlsx`, ...)로 분할됩니다.
 - 표준출력의 JSON(`{"files": [...], "count": N}`)을 파싱해 생성된 파일 목록을 확인하세요.
 
 5. **요약 보고**

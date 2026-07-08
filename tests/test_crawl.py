@@ -136,6 +136,18 @@ def test_strategy_override_forces_single_on_paginated():
         httpd.shutdown()
 
 
+def test_reveals_hidden_accordion_and_details_content():
+    httpd, port = _start_server_dir("hidden_faq_site")
+    try:
+        base = f"http://127.0.0.1:{port}"
+        result = cr.crawl(f"{base}/index.html", max_pages=10)
+        text = result["pages"][0]["text"]
+        assert "네이티브 details 답변" in text
+        assert "CSS 숨김 답변" in text
+    finally:
+        httpd.shutdown()
+
+
 def test_max_pages_caps_pagination():
     httpd, port = _start_server_dir("paginated_site")
     try:

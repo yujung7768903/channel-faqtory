@@ -72,9 +72,40 @@ async def _scroll_to_bottom(page) -> None:
         last_height = new_height
 
 
+# ponytail: FAQ answers are commonly hidden behind native <details> or a
+# CSS-collapsed accordion until clicked, so inner_text() (which follows
+# rendered visibility) only sees the questions. Force everything open/visible
+# before reading instead of guessing per-site accordion class names.
+# Ceiling: off-screen "sr-only" tricks (clip-path, position:-9999px) aren't
+# caught by this; revisit if that recurs.
+_REVEAL_HIDDEN_JS = """
+() => {
+  document.querySelectorAll('details').forEach(d => { d.open = true; });
+  const style = document.createElement('style');
+  style.textContent = `*, *::before, *::after {
+    display: revert !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }`;
+  document.head.appendChild(style);
+}
+"""
+
+
+async def _reveal_hidden_content(page) -> None:
+    try:
+        await page.evaluate(_REVEAL_HIDDEN_JS)
+    except PlaywrightError:
+        pass
+
+
 async def _extract_page(page, url: str, timeout_ms: int = NAV_TIMEOUT_MS) -> dict:
     await page.goto(url, timeout=timeout_ms, wait_until="domcontentloaded")
     await _scroll_to_bottom(page)
+    await _reveal_hidden_content(page)
     return {"url": url, "title": await page.title(), "text": await page.inner_text("body")}
 
 
