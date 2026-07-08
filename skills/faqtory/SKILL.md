@@ -60,3 +60,4 @@ python3 "$PLUGIN_ROOT/scripts/write_excel.py" /tmp/faqtory_entries.json \
 5. **요약 보고**
 
 생성된 FAQ 수, 생성된 파일 목록, 스킵된 페이지 수, (있다면) 하드컷 발생 건수를 사용자에게 보고하세요.
+- 크롤 결과 JSON의 `strategy` 값(single/pagination/infinite)을 최종 요약에 함께 보고하세요.
