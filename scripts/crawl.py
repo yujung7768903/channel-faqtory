@@ -15,13 +15,14 @@ Run: python3 scripts/crawl.py <url> [--max-pages N] [--concurrency N]
 """
 import argparse
 import asyncio
-import json
 import re
 import sys
 from urllib.parse import parse_qs, urljoin, urlparse
 
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import async_playwright
+
+from _cli_common import run_and_report
 
 DEFAULT_MAX_PAGES = 200
 DEFAULT_CONCURRENCY = 4
@@ -333,20 +334,11 @@ def main() -> int:
     parser.add_argument("--output", default=None, help="Write JSON here instead of stdout")
     args = parser.parse_args()
 
-    try:
-        result = crawl(args.url, args.max_pages, args.strategy, args.page_timeout,
-                        args.concurrency)
-    except RuntimeError as exc:
-        print(str(exc), file=sys.stderr)
-        return 1
-
-    output = json.dumps(result, ensure_ascii=False, indent=2)
-    if args.output:
-        with open(args.output, "w", encoding="utf-8") as f:
-            f.write(output)
-    else:
-        print(output)
-    return 0
+    return run_and_report(
+        lambda: crawl(args.url, args.max_pages, args.strategy, args.page_timeout,
+                      args.concurrency),
+        args.output,
+    )
 
 
 if __name__ == "__main__":

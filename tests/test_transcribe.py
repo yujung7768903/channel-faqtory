@@ -28,6 +28,21 @@ def test_discover_audio_files_filters_by_extension():
         assert names == ["call1.mp3", "call2.WAV", "call3.m4a"]
 
 
+def test_discover_audio_files_skips_macos_resource_forks():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "call1.mp3").write_bytes(b"fake")
+        (root / "._call1.mp3").write_bytes(b"fake")
+        macosx = root / "__MACOSX"
+        macosx.mkdir()
+        (macosx / "._call1.mp3").write_bytes(b"fake")
+
+        found = tr._discover_audio_files(root)
+        names = sorted(p.name for p in found)
+
+        assert names == ["call1.mp3"]
+
+
 def _make_zip(tmp_dir: Path, entries: dict) -> Path:
     zip_path = tmp_dir / "recordings.zip"
     with zipfile.ZipFile(zip_path, "w") as zf:
@@ -56,6 +71,51 @@ def test_transcribe_zip_rejects_zip_slip():
             assert False, "expected RuntimeError"
         except RuntimeError as exc:
             assert "unsafe zip entry" in str(exc)
+
+
+def test_transcribe_zip_raises_runtime_error_for_missing_zip():
+    try:
+        tr.transcribe_zip("/nonexistent/path/to/recordings.zip")
+        assert False, "expected RuntimeError"
+    except RuntimeError as exc:
+        assert "cannot open zip" in str(exc)
+
+
+def test_transcribe_zip_raises_runtime_error_for_corrupt_zip():
+    with tempfile.TemporaryDirectory() as tmp:
+        bad_zip = Path(tmp) / "corrupt.zip"
+        bad_zip.write_bytes(b"not actually a zip file")
+        try:
+            tr.transcribe_zip(str(bad_zip))
+            assert False, "expected RuntimeError"
+        except RuntimeError as exc:
+            assert "cannot open zip" in str(exc)
+
+
+def test_transcribe_zip_rejects_oversized_zip():
+    with tempfile.TemporaryDirectory() as tmp:
+        zip_path = _make_zip(Path(tmp), {"call1.mp3": "x" * 1000})
+        original_limit = tr.MAX_UNCOMPRESSED_BYTES
+        tr.MAX_UNCOMPRESSED_BYTES = 10
+        try:
+            tr.transcribe_zip(str(zip_path))
+            assert False, "expected RuntimeError"
+        except RuntimeError as exc:
+            assert "too large" in str(exc)
+        finally:
+            tr.MAX_UNCOMPRESSED_BYTES = original_limit
+
+
+def test_transcribe_zip_wraps_model_load_failure():
+    # faster_whisper isn't installed in the test env, so calling without a
+    # stub model reproduces the "model unavailable / can't load" path.
+    with tempfile.TemporaryDirectory() as tmp:
+        zip_path = _make_zip(Path(tmp), {"call1.mp3": "fake"})
+        try:
+            tr.transcribe_zip(str(zip_path))
+            assert False, "expected RuntimeError"
+        except RuntimeError as exc:
+            assert "failed to load whisper model" in str(exc)
 
 
 class _StubModel:
