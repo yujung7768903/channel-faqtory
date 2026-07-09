@@ -74,5 +74,29 @@ def transcribe_zip(zip_path: str, model_size: str = DEFAULT_MODEL_SIZE, model=No
     return {"recordings": recordings, "warnings": warnings}
 
 
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Transcribe customer-call recordings from a zip file."
+    )
+    parser.add_argument("zip_path")
+    parser.add_argument("--model-size", default=DEFAULT_MODEL_SIZE)
+    parser.add_argument("--output", default=None, help="Write JSON here instead of stdout")
+    args = parser.parse_args()
+
+    try:
+        result = transcribe_zip(args.zip_path, args.model_size)
+    except RuntimeError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+    output = json.dumps(result, ensure_ascii=False, indent=2)
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as f:
+            f.write(output)
+    else:
+        print(output)
+    return 0
+
+
 if __name__ == "__main__":
-    pass
+    sys.exit(main())
