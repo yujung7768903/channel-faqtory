@@ -38,6 +38,12 @@ def _load_model(model_size: str):
     return WhisperModel(model_size)
 
 
+def _transcribe_one(model, path: Path) -> dict:
+    segments, info = model.transcribe(str(path))
+    text = "".join(segment.text for segment in segments).strip()
+    return {"file": path.name, "text": text, "language": info.language}
+
+
 def transcribe_zip(zip_path: str, model_size: str = DEFAULT_MODEL_SIZE, model=None) -> dict:
     recordings, warnings = [], []
     extract_dir = Path(tempfile.mkdtemp(prefix="faqtory_audio_"))
@@ -49,7 +55,19 @@ def transcribe_zip(zip_path: str, model_size: str = DEFAULT_MODEL_SIZE, model=No
         if not audio_files:
             raise RuntimeError(f"no audio files found in {zip_path}")
 
-        # Task 3 fills in the per-file transcription loop here.
+        if model is None:
+            model = _load_model(model_size)
+
+        for path in audio_files:
+            try:
+                recordings.append(_transcribe_one(model, path))
+            except Exception as exc:
+                # ponytail: broad except is deliberate and scoped to one file —
+                # faster-whisper's decode failures surface through several
+                # underlying exception types (av/ffmpeg errors), so this is a
+                # bounded per-item boundary catch (like crawl.py's per-page
+                # PlaywrightError handling), not a top-level swallow.
+                warnings.append(f"{path.name}: {exc}")
     finally:
         shutil.rmtree(extract_dir, ignore_errors=True)
 

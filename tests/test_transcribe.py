@@ -58,6 +58,44 @@ def test_transcribe_zip_rejects_zip_slip():
             assert "unsafe zip entry" in str(exc)
 
 
+class _StubModel:
+    """Duck-types faster_whisper.WhisperModel.transcribe() for tests —
+    avoids downloading the real model just to test the orchestration loop."""
+
+    def __init__(self, behaviors: dict):
+        self._behaviors = behaviors
+
+    def transcribe(self, path):
+        name = Path(path).name
+        behavior = self._behaviors[name]
+        if isinstance(behavior, Exception):
+            raise behavior
+        segments = [SimpleNamespace(text=t) for t in behavior["texts"]]
+        info = SimpleNamespace(language=behavior["language"])
+        return segments, info
+
+
+def test_transcribe_zip_collects_text_and_skips_failed_file():
+    with tempfile.TemporaryDirectory() as tmp:
+        zip_path = _make_zip(Path(tmp), {
+            "call_ok.mp3": "fake",
+            "call_bad.wav": "fake",
+        })
+        stub = _StubModel({
+            "call_ok.mp3": {"texts": ["안녕하세요 ", "환불 문의드립니다"], "language": "ko"},
+            "call_bad.wav": ValueError("corrupt audio"),
+        })
+
+        result = tr.transcribe_zip(str(zip_path), model=stub)
+
+        assert result["recordings"] == [
+            {"file": "call_ok.mp3", "text": "안녕하세요 환불 문의드립니다", "language": "ko"}
+        ]
+        assert len(result["warnings"]) == 1
+        assert "call_bad.wav" in result["warnings"][0]
+        assert "corrupt audio" in result["warnings"][0]
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:
