@@ -14,6 +14,20 @@ python3 -m playwright install chromium
 - **Claude Code**: 이 플러그인을 설치한 뒤 `/faqtory <url>` 형태로 호출하거나, "이 URL로 채널톡 FAQ 엑셀 만들어줘: <url>"과 같이 요청하세요.
 - **Codex**: 동일한 `skills/faqtory` 스킬을 참조합니다. "이 URL로 채널톡 FAQ 엑셀 만들어줘: <url>"과 같이 요청하세요.
 
+### 음성 녹음 FAQ 추출 (`faqtory-audio`)
+
+고객 상담 통화 녹음을 모은 zip 파일로도 FAQ 엑셀을 만들 수 있습니다. "이 zip 파일로 채널톡 FAQ 엑셀 만들어줘: <zip 경로>"처럼 요청하세요.
+
+| 단계 | 담당 | 내용 |
+|---|---|---|
+| 1. 플러그인 루트 탐색 | 셸 | `faqtory`와 동일 |
+| 2. 음성 전사 | `scripts/transcribe.py` | zip을 안전하게 압축 해제(zip-slip 방어) 후 faster-whisper(`small`)로 통화별 전사. 디코딩 실패 파일은 `warnings`에 기록 후 계속 진행. 오디오 파일이 하나도 없으면 즉시 중단, 엑셀 생성 안 함 |
+| 3. FAQ 추출 | 에이전트 (코드 아님) | `faqtory`와 동일한 질문/답변 생성 규칙을 통화 transcript에 적용. 화자 분리는 하지 않으며, 문맥으로 질문/답변을 구분 |
+| 4. 엑셀 생성 | `scripts/write_excel.py` | `faqtory`와 동일 (무수정), 저장 위치만 `bulk-fqa-from-audio/`로 분리 |
+| 5. 요약 보고 | 에이전트 | 생성된 FAQ 수, 생성 파일 목록, 스킵된 통화 수 보고 |
+
+로컬 전사이므로 API 호출 비용/횟수 제한이 없습니다. 처리 시간은 통화 길이와 CPU 성능에 비례합니다(모델을 더 정확한 것으로 바꾸고 싶으면 `--model-size medium` 등으로 오버라이드).
+
 ## 동작 방식
 
 | 단계 | 담당 | 내용 |
