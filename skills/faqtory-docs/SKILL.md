@@ -1,0 +1,81 @@
+---
+name: faqtory-docs
+description: 고객 상담 매뉴얼을 프린트한 이미지나 PDF 문서(폴더 또는 zip 경로)를 입력하면 채널톡(Channel Talk) FAQ 일괄 등록용 엑셀 파일을 생성합니다.
+---
+
+# channel-faqtory-docs
+
+고객 상담 매뉴얼을 촬영/스캔한 이미지나 PDF(폴더 또는 zip 경로) 하나로 채널톡 FAQ 일괄 등록용 엑셀 파일을 자동 생성합니다. OCR을 쓰지 않고, Read 도구로 이미지/PDF를 직접 시각적으로 읽어 FAQ를 추출합니다.
+
+## Instructions
+
+**진행 상황 안내는 항상 한국어로.** 스캔 진행, 도구 설치/환경 문제, 추출 진행, 경고 등 모든 중간 과정 메시지를 한국어로 출력하세요 (최종 요약뿐 아니라 중간 과정 전부).
+
+1. **플러그인 루트 찾기**
+
+```bash
+PLUGIN_ROOT=""
+for d in "$CLAUDE_PLUGIN_ROOT" \
+         "$HOME/.codex/plugins/cache"/*/channel-faqtory/*/ \
+         "$HOME/.claude/plugins/cache"/*/channel-faqtory/*/; do
+  [ -n "$d" ] && [ -d "$d/scripts" ] && PLUGIN_ROOT="$d" && break
+done
+[ -z "$PLUGIN_ROOT" ] && { echo "[Error] channel-faqtory plugin root not found."; exit 1; }
+```
+
+2. **문서 스캔** (폴더 또는 zip 경로 자동 판별 + 이미지/PDF 목록화 + PDF 페이지 청크 분할)
+
+```bash
+python3 "$PLUGIN_ROOT/scripts/scan_docs.py" "<사용자가 입력한 폴더 또는 zip 경로>" --output /tmp/faqtory_docs_manifest.json
+```
+
+- 입력 경로가 `.zip`으로 끝나면 zip으로, 아니면 폴더로 처리합니다.
+- 종료 코드가 0이 아니면 사용자에게 실패를 보고하고 중단하세요 (엑셀을 생성하지 마세요).
+- 결과 JSON의 `warnings` 배열(스킵된 파일, 손상된 PDF, 항목 개수 상한 도달 등)은 최종 요약에 포함하세요.
+
+3. **FAQ 추출** (에이전트가 수행 — 코드 아님. 항목이 많으면 서브에이전트로 병렬 처리)
+
+`/tmp/faqtory_docs_manifest.json`의 `items[]` 각 항목에 대해, **반드시 Read 도구로 `item.path`를 직접 읽어야 합니다** (`type`이 `"pdf"`이면 `pages: item.pages`를 함께 전달). 파일명만 보고 내용을 추측하지 말고, 실제로 이미지/PDF 페이지를 시각적으로 읽은 뒤 그 내용을 바탕으로 FAQ 항목을 만드세요:
+
+- `question1`: 대표 질문 (필수). 매뉴얼 페이지에 "Q. ..." 같은 명시적 고객 질문 형태가 있으면 최대한 그대로 사용하세요. 없으면 그 페이지의 실제 주제/항목에 근거해 자연스러운 고객 질문을 구성하세요 — 페이지에 없는 사실을 지어내지 마세요. 100자를 넘을 때만 앞부분 위주로 줄이세요.
+- `question2`, `question3`: 원문에 명시적 변형이 없어도 표현을 다르게 바꿔 paraphrase로 항상 채움 (각 100자 이내)
+- `question4`~`question11`: 페이지에 실제 근거(다른 표현의 질문)가 있는 경우에만 채움, 없으면 비움 — 지어내지 마세요
+- `answer`: plaintext. 매뉴얼에 나온 실제 안내/응대 지침을 바탕으로, 500자 이내면 그대로 사용하고 넘을 때만 원문 의미를 보존하며 500자 이내로 요약
+- `language`: 페이지 내용에서 자동 감지한 ISO 639-1 코드
+- `publishState`: 항상 `"unpublished"` (사람 검토 전 자동 공개 방지)
+- 여러 항목에서 동일/유사한 질문은 하나로 합치세요 (중복 제거)
+
+**병렬 처리 (항목 9개 이상일 때)**: 최종 결과는 manifest의 `items[]` 순서를 그대로 유지해야 합니다. 4개 배치로 나눌 때 **반드시 원래 순서를 유지한 연속 구간으로 자르세요 — 라운드로빈 분할 금지**. 한 메시지에서 `Agent` 도구(subagent_type: general-purpose)를 4번 동시 호출해 배치마다 하나씩 위임하세요. 각 서브에이전트 프롬프트에는 다음을 반드시 포함하세요:
+
+(a) 위 추출 규칙 전문
+(b) 해당 배치의 항목 목록(path, type, pages — 원래 순서 그대로)
+(c) **배치 내 모든 항목에 대해 Read 도구를 직접 호출해야 한다는 지시** (`type`이 `"pdf"`이면 `pages`도 함께 전달) — 이 단계를 생략하면 안 됩니다. 전체 추출 품질이 서브에이전트가 실제로 페이지를 시각적으로 읽는지에 달려 있습니다.
+(d) 입력 순서를 유지한 채 결과를 `{"questions": [...], "answer": "...", "language": "...", "publishState": "unpublished"}` 형태의 JSON 배열로 만들어 `/tmp/faqtory_entries_batch_<N>.json`에 Write하라는 지시
+
+4개 서브에이전트가 같은 scratchpad 디렉토리를 공유하므로, 이 단계에서 만드는 임시 스크립트/파일은 배치 번호가 들어간 고유 파일명을 쓰세요 (다른 배치와 충돌 방지). 항목이 8개 이하면 병렬 처리 단계를 생략하고 에이전트가 직접 처리하세요.
+
+병렬 처리를 했다면 `/tmp/faqtory_entries_batch_1.json`부터 `_4.json`까지 배치 번호 순서대로(1→2→3→4) 이어붙여 합치세요 (각 배치 내부 순서도 유지). 배치 경계를 넘어 동일/유사한 질문이 있으면 한 번 더 병합하되, 병합 시에는 더 먼저 등장한 항목의 위치를 유지하세요. 최종 결과를 `/tmp/faqtory_entries.json`으로 저장하세요. 병렬 처리를 하지 않았다면 처음부터 이 경로에 직접 저장하세요.
+
+`/tmp/faqtory_entries.json`을 저장한 직후, 같은 자리에서 전체 항목의 `language` 값 중 가장 많이 등장한 ISO 639-1 코드(동률이면 먼저 등장한 언어)를 `/tmp/faqtory_lang.txt`에 줄바꿈 없이 저장하세요.
+
+추출된 FAQ가 0건이면 사용자에게 보고하고 4단계를 건너뛰세요 (빈 엑셀을 생성하지 마세요).
+
+4. **엑셀 생성**
+
+프로젝트 루트에 `bulk-fqa-from-docs/` 디렉터리를 만들고, 그 안에 `fqa_{lang}_{yyyyMMddHHmmss}.xlsx` (실행 시각 기준)로 저장하세요.
+
+```bash
+mkdir -p ./bulk-fqa-from-docs
+TS="$(date +%Y%m%d%H%M%S)"
+LANG_CODE="$(cat /tmp/faqtory_lang.txt)"
+python3 "$PLUGIN_ROOT/scripts/write_excel.py" /tmp/faqtory_entries.json \
+  --template "$PLUGIN_ROOT/assets/faq_upload_template_ko.xlsx" \
+  --output-prefix "./bulk-fqa-from-docs/fqa_${LANG_CODE}_${TS}"
+```
+
+- 1,000행 초과 시 자동으로 여러 파일로 분할됩니다.
+- 표준출력의 JSON(`{"files": [...], "count": N}`)을 파싱해 생성된 파일 목록을 확인하세요.
+
+5. **요약 보고**
+
+생성된 FAQ 수, 생성된 파일 목록, manifest의 `warnings`에 담긴 스킵된 파일/손상된 PDF, 항목 개수 상한(`MAX_ITEMS`)으로 인해 제외된 파일이 있는지를 사용자에게 보고하세요.
