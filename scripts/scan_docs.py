@@ -7,13 +7,14 @@ item's path (and page range, for PDFs).
 Run: python3 scripts/scan_docs.py <path> [--output PATH]
 """
 import argparse
-import json
 import sys
 import tempfile
 import zipfile
 from pathlib import Path
 
 import pypdf
+
+from _cli_common import run_and_report
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".gif"}
 PDF_EXTENSIONS = {".pdf"}
@@ -149,19 +150,7 @@ def main() -> int:
     parser.add_argument("--output", default=None, help="Write JSON here instead of stdout")
     args = parser.parse_args()
 
-    try:
-        result = scan_docs(args.path)
-    except RuntimeError as exc:
-        print(str(exc), file=sys.stderr)
-        return 1
-
-    output = json.dumps(result, ensure_ascii=False, indent=2)
-    if args.output:
-        with open(args.output, "w", encoding="utf-8") as f:
-            f.write(output)
-    else:
-        print(output)
-    return 0
+    return run_and_report(lambda: scan_docs(args.path), args.output)
 
 
 if __name__ == "__main__":
