@@ -9,12 +9,7 @@
     {
       "name": "channel-faqtory",
       "description": "URL·이미지/PDF 매뉴얼·상담 녹음에서 채널톡(Channel Talk) FAQ 일괄 등록용 엑셀을 생성하고, 캠페인·워크플로우 설정안 작성과 채널톡 설치/Open API 연동까지 지원합니다.",
-      "source": {
-        "source": "github",
-        "repo": "yujung7768903/channel-faqtory",
-        "ref": "main",
-        "path": "src"
-      },
+      "source": "./src",
       "category": "productivity"
     }
   ]

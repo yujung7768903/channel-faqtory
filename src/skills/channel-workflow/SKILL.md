@@ -1,6 +1,6 @@
 ---
 name: channel-workflow
-description: 자연어 시나리오 요청을 입력하면 채널톡(Channel Talk) 워크플로우(상담 자동화: 트리거·필터링·단계별 액션·분기) 설정안과 Mermaid 다이어그램을 생성합니다. 인바운드 상담봇/자동화 시나리오 전용입니다. 아웃바운드 마케팅 캠페인(세그먼트 발송·KPI·A/B테스트)은 channel-campaign 스킬을 대신 사용하세요.
+description: "자연어 시나리오 요청을 입력하면 채널톡(Channel Talk) 워크플로우(상담 자동화: 트리거·필터링·단계별 액션·분기) 설정안과 Mermaid 다이어그램을 생성합니다. 인바운드 상담봇/자동화 시나리오 전용입니다. 아웃바운드 마케팅 캠페인(세그먼트 발송·KPI·A/B테스트)은 channel-campaign 스킬을 대신 사용하세요."
 ---
 
 # channel-workflow

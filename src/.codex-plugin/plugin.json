@@ -1,7 +1,10 @@
 {
   "name": "channel-faqtory",
-  "version": "0.2.0+codex.20260710134018",
+  "version": "0.2.0+codex.20260710140355",
   "description": "URL\u00b7\uc774\ubbf8\uc9c0/PDF \ub9e4\ub274\uc5bc\u00b7\uc0c1\ub2f4 \ub179\uc74c\uc5d0\uc11c \ucc44\ub110\ud1a1(Channel Talk) FAQ \uc77c\uad04 \ub4f1\ub85d\uc6a9 \uc5d1\uc140\uc744 \uc0dd\uc131\ud558\uace0, \ucea0\ud398\uc778\u00b7\uc6cc\ud06c\ud50c\ub85c\uc6b0 \uc124\uc815\uc548 \uc791\uc131\uacfc \ucc44\ub110\ud1a1 \uc124\uce58/Open API \uc5f0\ub3d9\uae4c\uc9c0 \uc9c0\uc6d0\ud569\ub2c8\ub2e4.",
+  "author": {
+    "name": "yujung7768903"
+  },
   "skills": "./skills/",
   "interface": {
     "displayName": "Channel FAQtory",
