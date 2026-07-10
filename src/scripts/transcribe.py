@@ -170,8 +170,11 @@ def _safe_extract(zf: zipfile.ZipFile, extract_dir: Path) -> None:
 
 def _load_model(model_size: str):
     """faster-whisper 모델을 로드한다(호출 시점에 import해서 필요할 때만 무거운 의존성을 불러온다)."""
+    # ponytail: CPU 추론 시 int8 양자화 — float32 대비 정확도 손실은 미미한
+    # 반면 연산량과 발열이 줄어든다(Mac은 CTranslate2 Metal/GPU 백엔드가 없어
+    # CPU로만 돌기 때문에 이 옵션의 효과가 큼).
     from faster_whisper import WhisperModel
-    return WhisperModel(model_size)
+    return WhisperModel(model_size, compute_type="int8")
 
 
 def _transcribe_one(model, path: Path, extract_dir: Path) -> dict:
