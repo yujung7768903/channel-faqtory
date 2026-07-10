@@ -7,6 +7,22 @@
           {
             "type": "command",
             "command": "sh \"${CLAUDE_PROJECT_DIR}/tools/sync_plugin.sh\""
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/tools/verify_docs_regression.sh\"",
+            "statusMessage": "faqtory-docs 회귀 테스트 확인 중..."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git push*)",
+            "command": "b=$(git branch --show-current 2>/dev/null); if [ \"$b\" = \"main\" ]; then printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"GitHub main에 push되었습니다. README.md와 docs/{en-US,ja-JP,zh-CN,th-TH}/README.md가 이번 변경사항(스킬/스크립트/설정 등)을 정확히 반영하는지 확인하고, 필요하면 5개 언어 모두에 동일하게 반영하세요.\"}}'; fi",
+            "statusMessage": "push된 변경사항과 README 동기화 확인 중..."
           }
         ]
       }
