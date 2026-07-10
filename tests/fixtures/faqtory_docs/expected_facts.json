@@ -1,0 +1,22 @@
+[
+  {
+    "source_image": "statute_of_limitations_boundary.jpg",
+    "description": "국외 도피 공소시효 정지 기산점은 '출국 다음날'부터",
+    "must_contain": "출국 다음날"
+  },
+  {
+    "source_image": "statute_of_limitations_boundary.jpg",
+    "description": "국외 도피 공소시효 정지 종기는 '입국 전날'까지",
+    "must_contain": "입국 전날"
+  },
+  {
+    "source_image": "statute_of_limitations_boundary.jpg",
+    "description": "근거 판례 번호(대법원 2019도5925)를 그대로 인용",
+    "must_contain": "2019도5925"
+  },
+  {
+    "source_image": "statute_of_limitations_boundary.jpg",
+    "description": "근거 법조문(형사소송법 제253조 제3항)을 그대로 인용",
+    "must_contain": "제253조 제3항"
+  }
+]

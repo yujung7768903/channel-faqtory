@@ -79,6 +79,13 @@ FAQ 추출을 시작하기 전, `AskUserQuestion` 도구로 다음을 사용자�
 
 추출된 FAQ가 0건이면 사용자에게 보고하고 5단계를 건너뛰세요 (빈 엑셀을 생성하지 마세요).
 
+**이 단계(추출 규칙)를 수정했다면**, `tests/fixtures/faqtory_docs/`의 픽스처 이미지로 위 절차를 실제로 한 번 돌려 `/tmp/faqtory_entries.json`을 만든 뒤 아래로 회귀를 점검하세요 (LLM 호출이 필요해 pytest 자동 실행 대상이 아님 — 프롬프트를 고칠 때만 수동으로 돌리는 체크입니다):
+
+```bash
+python3 scripts/verify_docs_extraction.py /tmp/faqtory_entries.json \
+  --facts tests/fixtures/faqtory_docs/expected_facts.json
+```
+
 5. **엑셀 생성**
 
 프로젝트 루트에 `output/bulk-fqa-from-docs/` 디렉터리를 만들고, 그 안에 `fqa_{lang}_{yyyyMMddHHmmss}.xlsx` (실행 시각 기준)로 저장하세요. 3단계에서 "예"를 선택했다면 `output/bulk-fqa-from-docs/text/`도 함께 만들고 `--transcript-json`으로 출처 요약 시트를 추가하세요.
