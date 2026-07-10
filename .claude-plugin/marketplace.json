@@ -1,14 +1,14 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "channel-faqtory",
-  "description": "채널톡 FAQ 일괄 등록용 엑셀 생성 플러그인",
+  "description": "채널톡 FAQ 일괄 등록 엑셀 생성 + 캠페인/워크플로우 설정안 + 채널톡 연동 및 개발",
   "owner": {
     "name": "yujung7768903"
   },
   "plugins": [
     {
       "name": "channel-faqtory",
-      "description": "FAQ URL을 입력하면 페이지(및 하위 페이지)를 수집해 채널톡(Channel Talk) FAQ 일괄 등록용 엑셀 파일을 생성합니다.",
+      "description": "URL·이미지/PDF 매뉴얼·상담 녹음에서 채널톡(Channel Talk) FAQ 일괄 등록용 엑셀을 생성하고, 캠페인·워크플로우 설정안 작성과 채널톡 설치/Open API 연동까지 지원합니다.",
       "source": "./",
       "category": "productivity"
     }
