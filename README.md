@@ -61,12 +61,18 @@ codex plugin remove channel-faqtory@channel-faqtory
 
 마켓플레이스 설치는 플러그인 코드를 로컬 캐시 디렉터리에 받아두므로, 그 안의 `requirements.txt`를 찾아 설치하면 됩니다(별도 클론 불필요).
 
-```bash
-# Claude Code
-PLUGIN_ROOT=$(ls -dt "$HOME/.claude/plugins/cache"/*/channel-faqtory/*/ 2>/dev/null | head -1)
-# Codex
-# PLUGIN_ROOT=$(ls -dt "$HOME/.codex/plugins/cache"/*/channel-faqtory/*/ 2>/dev/null | head -1)
+**Claude Code**
 
+```bash
+PLUGIN_ROOT=$(ls -dt "$HOME/.claude/plugins/cache"/*/channel-faqtory/*/ 2>/dev/null | head -1)
+python3 -m pip install -r "$PLUGIN_ROOT/requirements.txt"
+python3 -m playwright install chromium
+```
+
+**Codex**
+
+```bash
+PLUGIN_ROOT=$(ls -dt "$HOME/.codex/plugins/cache"/*/channel-faqtory/*/ 2>/dev/null | head -1)
 python3 -m pip install -r "$PLUGIN_ROOT/requirements.txt"
 python3 -m playwright install chromium
 ```
