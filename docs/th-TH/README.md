@@ -61,13 +61,13 @@ claude plugin marketplace update
 **Codex**
 
 ```shell
-codex plugin marketplace add yujung7768903/channel-faqtory
+codex plugin marketplace add https://github.com/yujung7768903/channel-faqtory --ref main
 codex plugin add channel-faqtory@channel-faqtory
 ```
 
 อัปเดต:
 ```shell
-codex plugin marketplace upgrade
+codex plugin marketplace upgrade channel-faqtory
 ```
 
 ลบออก:

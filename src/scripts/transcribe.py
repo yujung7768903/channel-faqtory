@@ -23,7 +23,7 @@ MAX_UNCOMPRESSED_BYTES = 10 * 1024**3
 # 파일이 많아서 아래 시간 예산 안에 다 들어오더라도, 이후 FAQ 추출 에이전트
 # 단계의 배치 크기를 적정 수준으로 유지하기 위함. 이 상한을 넘는 파일은
 # 전사하지 않고 "취소"로 표시한다; 더 큰 규모로 돌리려면 --max-files를 올린다.
-MAX_AUDIO_FILES = 200
+MAX_AUDIO_FILES = 500
 # ponytail: CPU float32에서 faster-whisper "small" 모델 기준으로 실측한
 # wall_time ≈ 0.35 × 오디오길이 (GPU/ANE 가속이 없는 일반적인 경우; 프로젝트
 # 이력의 src/scripts/transcribe.py 벤치마크 참고). 파일 크기(바이트)는 비트레이트가

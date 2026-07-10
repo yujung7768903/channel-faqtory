@@ -17,29 +17,7 @@ FAQ 관련 URL 하나로 채널톡(Channel Talk) FAQ 일괄 등록용 엑셀 파
 
 ## 설치
 
-### 요구사항
-
-```bash
-python3 -m pip install -r src/requirements.txt
-python3 -m playwright install chromium
-```
-
-`channel-develop` 전용:
-
-```bash
-node -v
-```
-
-없으면 OS에 맞게 설치하세요:
-
-| OS | 설치 명령 |
-|---|---|
-| macOS (Homebrew) | `brew install node` |
-| Windows (winget) | `winget install OpenJS.NodeJS.LTS` |
-| Linux (Debian/Ubuntu, apt) | `sudo apt install nodejs npm` |
-| 그 외 | [nodejs.org](https://nodejs.org)에서 설치 파일 다운로드 |
-
-### 마켓플레이스에서 설치
+### 공개 GitHub 마켓플레이스에서 설치 (권장)
 
 **Claude Code**
 
@@ -61,13 +39,15 @@ claude plugin marketplace update
 **Codex**
 
 ```shell
-codex plugin marketplace add yujung7768903/channel-faqtory
+codex plugin marketplace add https://github.com/yujung7768903/channel-faqtory --ref main
 codex plugin add channel-faqtory@channel-faqtory
 ```
 
+이 방식은 `/Users/...` 같은 Mac 로컬 경로를 사용하지 않습니다. 터미널에서 한 번 등록하면 Codex 앱도 같은 마켓플레이스와 설치 상태를 사용합니다. 설치 후 Codex 앱에서 새 대화를 시작하세요.
+
 업데이트:
 ```shell
-codex plugin marketplace upgrade
+codex plugin marketplace upgrade channel-faqtory
 ```
 
 삭제:
@@ -76,6 +56,35 @@ codex plugin remove channel-faqtory@channel-faqtory
 ```
 
 > GitHub main에 새 커밋이 올라가도 자동으로 갱신되지 않습니다 — 마켓플레이스는 pull 방식이라, 최신 버전을 받으려면 위 업데이트 명령을 직접 실행해야 합니다.
+
+### 요구사항
+
+마켓플레이스 설치는 플러그인 코드를 로컬 캐시 디렉터리에 받아두므로, 그 안의 `requirements.txt`를 찾아 설치하면 됩니다(별도 클론 불필요).
+
+```bash
+# Claude Code
+PLUGIN_ROOT=$(ls -dt "$HOME/.claude/plugins/cache"/*/channel-faqtory/*/ 2>/dev/null | head -1)
+# Codex
+# PLUGIN_ROOT=$(ls -dt "$HOME/.codex/plugins/cache"/*/channel-faqtory/*/ 2>/dev/null | head -1)
+
+python3 -m pip install -r "$PLUGIN_ROOT/requirements.txt"
+python3 -m playwright install chromium
+```
+
+`channel-develop` 전용:
+
+```bash
+node -v
+```
+
+없으면 OS에 맞게 설치하세요:
+
+| OS | 설치 명령 |
+|---|---|
+| macOS (Homebrew) | `brew install node` |
+| Windows (winget) | `winget install OpenJS.NodeJS.LTS` |
+| Linux (Debian/Ubuntu, apt) | `sudo apt install nodejs npm` |
+| 그 외 | [nodejs.org](https://nodejs.org)에서 설치 파일 다운로드 |
 
 ### 코드를 직접 다운로드해서 로컬에서 실행
 

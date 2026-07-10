@@ -39,7 +39,7 @@ If missing, install it for your OS:
 | Linux (Debian/Ubuntu, apt) | `sudo apt install nodejs npm` |
 | Other | Download an installer from [nodejs.org](https://nodejs.org) |
 
-### Install from a marketplace
+### Install from the public GitHub marketplace (recommended)
 
 **Claude Code**
 
@@ -61,13 +61,15 @@ Uninstall:
 **Codex**
 
 ```shell
-codex plugin marketplace add yujung7768903/channel-faqtory
+codex plugin marketplace add https://github.com/yujung7768903/channel-faqtory --ref main
 codex plugin add channel-faqtory@channel-faqtory
 ```
 
+This method does not use a Mac-local path such as `/Users/...`. Register it once in the terminal and the Codex app will use the same marketplace and installation state. Start a new thread in the Codex app after installation.
+
 Update:
 ```shell
-codex plugin marketplace upgrade
+codex plugin marketplace upgrade channel-faqtory
 ```
 
 Remove:
