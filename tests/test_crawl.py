@@ -174,6 +174,47 @@ def test_max_pages_caps_pagination():
         httpd.shutdown()
 
 
+def test_redirects_to_faq_menu_link_when_start_page_is_not_faq():
+    # 시작 페이지가 FAQ로 보이지 않으면 nav의 "자주 묻는 질문" 링크를 찾아
+    # 그 페이지로 옮겨가 수집하고, 원래 홈페이지의 다른 링크는 따라가지 않는지 확인한다.
+    httpd, port = _start_server_dir("homepage_with_faq_link")
+    try:
+        base = f"http://127.0.0.1:{port}"
+        result = cr.crawl(f"{base}/index.html", max_pages=10)
+        urls = [p["url"] for p in result["pages"]]
+        assert urls == [f"{base}/faq.html"]
+        assert not any("product" in u or "about" in u for u in urls)
+        assert result["faq_redirect_url"] == f"{base}/faq.html"
+    finally:
+        httpd.shutdown()
+
+
+def test_raises_when_no_faq_page_or_menu_link_found():
+    # 시작 페이지도 FAQ로 보이지 않고 FAQ 메뉴 링크도 없으면, 전체 크롤링 대신
+    # 명확한 실패 메시지로 중단하는지 확인한다.
+    httpd, port = _start_server_dir("homepage_no_faq_link")
+    try:
+        base = f"http://127.0.0.1:{port}"
+        try:
+            cr.crawl(f"{base}/index.html", max_pages=10)
+            assert False, "expected RuntimeError"
+        except RuntimeError as exc:
+            assert "찾지 못했" in str(exc)
+    finally:
+        httpd.shutdown()
+
+
+def test_faq_redirect_url_is_none_when_start_page_already_looks_like_faq():
+    # 시작 페이지 자체가 이미 FAQ로 보이면 리다이렉트 없이 그대로 진행하는지 확인한다.
+    httpd, port = _start_server()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        result = cr.crawl(f"{base}/index.html", max_pages=10)
+        assert result["faq_redirect_url"] is None
+    finally:
+        httpd.shutdown()
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

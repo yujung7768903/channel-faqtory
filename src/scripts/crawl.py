@@ -10,6 +10,11 @@
 상태를 가진 페이지에서 "더 보기"를 반복 클릭해야 하기 때문). 다만 그렇게 발견된
 상세 페이지들은 다른 전략과 마찬가지로 병렬로 조회한다.
 
+시작 URL 자체가 FAQ/Q&A로 보이지 않으면(제목·본문에 FAQ 신호가 없으면), 먼저
+nav를 포함한 페이지 전체에서 "FAQ"/"자주 묻는 질문" 문구의 메뉴 링크를 찾아 그
+페이지로 옮겨간 뒤 순회한다. 그런 링크조차 없으면 크롤링을 진행하지 않고
+RuntimeError로 실패를 보고한다(홈페이지 전체를 오검색하지 않기 위함).
+
 실행: python3 src/scripts/crawl.py <url> [--max-pages N] [--concurrency N]
      [--strategy auto|single|pagination|infinite] [--page-timeout MS] [--output PATH]
 """
@@ -32,6 +37,11 @@ NAV_TIMEOUT_MS = 15000
 INFINITE_MAX_ITERS = 30
 PAGE_PARAM_KEYS = ("page", "paged", "pageno", "page_no")
 LOAD_MORE_RE = re.compile(r"더\s*보기|more|load|다음", re.I)
+FAQ_LABEL_RE = re.compile(r"faq|자주\s*묻는\s*질문|자주\s*하는\s*질문", re.I)
+FAQ_QA_MARK_RE = re.compile(r"\bQ[.:]")
+NO_FAQ_PAGE_MESSAGE = (
+    "FAQ 작성에 적합한 페이지를 찾지 못했습니다. FAQ 전용 페이지가 있는지 확인해 주세요."
+)
 
 
 def _same_domain(url: str, base_netloc: str) -> bool:
@@ -63,6 +73,43 @@ async def _content_area_links(page, base_url: str, base_netloc: str) -> list:
         ".map(e => e.getAttribute('href'))",
     )
     return _normalize_links(hrefs, base_url, base_netloc)
+
+
+async def _content_area_text(page) -> str:
+    """nav/header/footer/aside를 제외한 본문 영역의 텍스트만 반환한다.
+
+    (홈페이지 nav에 "자주 묻는 질문" 메뉴가 있으면 그 문구가 본문 판단을
+    오염시키므로, 메뉴 링크 탐색과 같은 방식으로 본문 영역만 따로 본다.)
+    """
+    return await page.evaluate(
+        "() => { const c = document.body.cloneNode(true);"
+        "c.querySelectorAll('nav,header,footer,aside').forEach(el => el.remove());"
+        "return c.textContent || ''; }"
+    )
+
+
+def _looks_like_faq_page(title: str, content_text: str) -> bool:
+    """시작 페이지의 본문 영역 자체가 이미 FAQ/Q&A로 보이는지 제목·본문 신호로 판단한다."""
+    return bool(
+        FAQ_LABEL_RE.search(title)
+        or FAQ_LABEL_RE.search(content_text)
+        or FAQ_QA_MARK_RE.search(content_text)
+    )
+
+
+async def _find_faq_link(page, base_url: str, base_netloc: str):
+    """nav/header를 포함한 페이지 전체 링크 중 'FAQ'/'자주 묻는 질문' 문구를 가진
+    첫 링크의 절대 URL을 반환한다. 없으면 None."""
+    pairs = await page.eval_on_selector_all(
+        "a[href]",
+        "els => els.map(e => [e.getAttribute('href'), (e.innerText || e.textContent || '').trim()])",
+    )
+    for href, label in pairs:
+        if href and FAQ_LABEL_RE.search(label):
+            absolute = urljoin(base_url, href).split("#")[0]
+            if _same_domain(absolute, base_netloc):
+                return absolute
+    return None
 
 
 async def _scroll_to_bottom(page) -> None:
@@ -307,6 +354,23 @@ async def _crawl_async(start_url: str, max_pages: int, strategy: str,
             await browser.close()
             raise RuntimeError(f"failed to load start URL {start_url}: {exc}") from exc
 
+        faq_redirect_url = None
+        start_page = pages[0]
+        if not _looks_like_faq_page(start_page["title"], await _content_area_text(page)):
+            faq_url = await _find_faq_link(page, start_url, base_netloc)
+            if faq_url is None:
+                await browser.close()
+                raise RuntimeError(NO_FAQ_PAGE_MESSAGE)
+            if faq_url != start_url:
+                faq_redirect_url = faq_url
+                start_url = faq_url
+                visited = {start_url}
+                try:
+                    pages[0] = await _extract_page(page, start_url, page_timeout_ms)
+                except PlaywrightError as exc:
+                    await browser.close()
+                    raise RuntimeError(f"failed to load start URL {start_url}: {exc}") from exc
+
         try:
             content_links = await _content_area_links(page, start_url, base_netloc)
             chosen = strategy if strategy != "auto" else await _detect_strategy(
@@ -327,7 +391,12 @@ async def _crawl_async(start_url: str, max_pages: int, strategy: str,
                               max_pages, page_timeout_ms, semaphore)
         await browser.close()
 
-    return {"pages": pages, "warnings": warnings, "strategy": chosen}
+    return {
+        "pages": pages,
+        "warnings": warnings,
+        "strategy": chosen,
+        "faq_redirect_url": faq_redirect_url,
+    }
 
 
 def crawl(start_url: str, max_pages: int = DEFAULT_MAX_PAGES,
