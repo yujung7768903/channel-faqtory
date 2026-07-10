@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Crawl a start URL with traversal strategies (single / pagination / infinite).
+"""시작 URL을 순회 전략(단일/페이지네이션/무한스크롤)에 따라 크롤링한다.
 
-Same-domain, content-area links only, one-hop to detail pages, scroll-aware.
-Page fetches run concurrently (bounded by --concurrency) via Playwright's
-async API: pagination discovery runs as parallel BFS "frontiers" (each
-round's list pages are fetched together, then the newly-discovered list/detail
-links form the next round), and detail pages are always fetched as one
-parallel batch. Infinite-scroll expansion stays sequential (it depends on
-repeatedly clicking "load more" on one stateful page), but the detail pages
-it discovers are then fetched in parallel like any other strategy.
+같은 도메인, 본문 영역(content-area) 링크만 대상으로 하며, 상세 페이지까지는
+1홉만 따라간다. 스크롤로 로드되는 콘텐츠도 인식한다. 페이지 조회는 Playwright의
+비동기 API를 통해 (--concurrency로 제한된) 동시 실행으로 이뤄진다: 페이지네이션
+탐색은 병렬 BFS "프론티어" 방식으로 진행되고(각 라운드의 목록 페이지들을 함께
+조회한 뒤, 새로 발견된 목록/상세 링크가 다음 라운드를 구성한다), 상세 페이지는
+항상 한 번의 병렬 배치로 조회한다. 무한스크롤 확장은 순차적으로 처리한다(하나의
+상태를 가진 페이지에서 "더 보기"를 반복 클릭해야 하기 때문). 다만 그렇게 발견된
+상세 페이지들은 다른 전략과 마찬가지로 병렬로 조회한다.
 
-Run: python3 scripts/crawl.py <url> [--max-pages N] [--concurrency N]
+실행: python3 scripts/crawl.py <url> [--max-pages N] [--concurrency N]
      [--strategy auto|single|pagination|infinite] [--page-timeout MS] [--output PATH]
 """
 import argparse
@@ -35,10 +35,12 @@ LOAD_MORE_RE = re.compile(r"더\s*보기|more|load|다음", re.I)
 
 
 def _same_domain(url: str, base_netloc: str) -> bool:
+    """url의 호스트가 시작 URL과 같은 도메인인지 확인한다."""
     return urlparse(url).netloc == base_netloc
 
 
 def _normalize_links(hrefs: list, base_url: str, base_netloc: str) -> list:
+    """href 목록을 절대 URL로 변환하고, 중복/앵커/자기참조/타 도메인 링크를 제거한다."""
     links, seen = [], set()
     for href in hrefs:
         if not href or href.startswith(("#", "mailto:", "javascript:")):
@@ -54,6 +56,7 @@ def _normalize_links(hrefs: list, base_url: str, base_netloc: str) -> list:
 
 
 async def _content_area_links(page, base_url: str, base_netloc: str) -> list:
+    """nav/header/footer/aside 영역을 제외한 본문 영역의 링크만 수집한다."""
     hrefs = await page.eval_on_selector_all(
         "a[href]",
         "els => els.filter(e => !e.closest('nav,header,footer,aside'))"
@@ -63,6 +66,7 @@ async def _content_area_links(page, base_url: str, base_netloc: str) -> list:
 
 
 async def _scroll_to_bottom(page) -> None:
+    """더 이상 스크롤 높이가 늘어나지 않을 때까지(또는 최대 횟수까지) 페이지 하단으로 스크롤한다."""
     last_height = await page.evaluate("document.body.scrollHeight")
     for _ in range(SCROLL_MAX_ITERATIONS):
         await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
@@ -73,12 +77,12 @@ async def _scroll_to_bottom(page) -> None:
         last_height = new_height
 
 
-# ponytail: FAQ answers are commonly hidden behind native <details> or a
-# CSS-collapsed accordion until clicked, so inner_text() (which follows
-# rendered visibility) only sees the questions. Force everything open/visible
-# before reading instead of guessing per-site accordion class names.
-# Ceiling: off-screen "sr-only" tricks (clip-path, position:-9999px) aren't
-# caught by this; revisit if that recurs.
+# ponytail: FAQ 답변은 보통 클릭 전까지 네이티브 <details>나 CSS로 접힌
+# 아코디언 뒤에 숨어 있어서, 렌더링된 가시성을 따라가는 inner_text()로는
+# 질문만 보인다. 사이트마다 다른 아코디언 클래스명을 추측하는 대신, 읽기 전에
+# 모든 요소를 강제로 펼치고 보이게 만든다.
+# 한계: 화면 밖으로 숨기는 "sr-only" 트릭(clip-path, position:-9999px)은
+# 이 방식으로 잡히지 않는다; 재발하면 다시 다뤄야 한다.
 _REVEAL_HIDDEN_JS = """
 () => {
   document.querySelectorAll('details').forEach(d => { d.open = true; });
@@ -97,6 +101,7 @@ _REVEAL_HIDDEN_JS = """
 
 
 async def _reveal_hidden_content(page) -> None:
+    """숨겨진 아코디언/details 요소를 강제로 펼친다. 실패해도 크롤링 자체는 계속 진행한다."""
     try:
         await page.evaluate(_REVEAL_HIDDEN_JS)
     except PlaywrightError:
@@ -104,6 +109,7 @@ async def _reveal_hidden_content(page) -> None:
 
 
 async def _extract_page(page, url: str, timeout_ms: int = NAV_TIMEOUT_MS) -> dict:
+    """페이지를 열고, 끝까지 스크롤하고, 숨겨진 콘텐츠를 펼친 뒤 제목/본문 텍스트를 추출한다."""
     await page.goto(url, timeout=timeout_ms, wait_until="domcontentloaded")
     await _scroll_to_bottom(page)
     await _reveal_hidden_content(page)
@@ -111,6 +117,11 @@ async def _extract_page(page, url: str, timeout_ms: int = NAV_TIMEOUT_MS) -> dic
 
 
 def _looks_like_pagination(url: str, start_url: str) -> bool:
+    """url이 시작 URL의 페이지네이션(목록) 링크로 보이는지 판단한다.
+
+    같은 경로에서 page/paged 등 페이지 번호 파라미터만 바뀌었거나, 경로 끝이
+    /page/숫자 형태이면 페이지네이션 링크로 간주한다.
+    """
     su, u = urlparse(start_url), urlparse(url)
     if (su.scheme, su.netloc) != (u.scheme, u.netloc):
         return False
@@ -125,6 +136,7 @@ def _looks_like_pagination(url: str, start_url: str) -> bool:
 
 
 async def _find_load_more(page):
+    """"더 보기"류 문구를 담은, 보이는 상태의 버튼/링크 요소를 찾는다. 없으면 None."""
     for sel in ("button", "a", "[role=button]"):
         for el in await page.query_selector_all(sel):
             try:
@@ -138,8 +150,9 @@ async def _find_load_more(page):
 
 async def _expand_infinite(page, start_url: str, base_netloc: str,
                             max_iterations: int = INFINITE_MAX_ITERS) -> list:
-    # ponytail: inherently sequential — each round depends on the click/scroll
-    # state of this one page. Only the detail pages it surfaces get parallelized.
+    """무한스크롤 페이지를 반복 스크롤/"더 보기" 클릭으로 끝까지 펼친 뒤, 발견된 링크를 모두 반환한다."""
+    # ponytail: 본질적으로 순차 처리다 — 각 라운드가 이 한 페이지의 클릭/스크롤
+    # 상태에 의존하기 때문. 여기서 발견된 상세 페이지들만 병렬로 처리된다.
     prev = -1
     for _ in range(max_iterations):
         await _scroll_to_bottom(page)
@@ -158,7 +171,7 @@ async def _expand_infinite(page, start_url: str, base_netloc: str,
 
 
 async def _visit(context, url: str, base_netloc: str, timeout_ms: int, semaphore):
-    """Fetch a page and its outbound content-area links (used for BFS frontiers)."""
+    """페이지를 조회하고 그 안의 본문 영역 링크도 함께 반환한다(BFS 프론티어용)."""
     async with semaphore:
         page = await context.new_page()
         try:
@@ -170,7 +183,7 @@ async def _visit(context, url: str, base_netloc: str, timeout_ms: int, semaphore
 
 
 async def _visit_leaf(context, url: str, timeout_ms: int, semaphore):
-    """Fetch a page without following its links (detail/leaf pages)."""
+    """링크를 따라가지 않고 페이지만 조회한다(상세/리프 페이지용)."""
     async with semaphore:
         page = await context.new_page()
         try:
@@ -180,15 +193,15 @@ async def _visit_leaf(context, url: str, timeout_ms: int, semaphore):
 
 
 async def _gather_checked(coros):
-    """asyncio.gather that reports PlaywrightError per-item but re-raises anything else."""
+    """PlaywrightError는 항목별 결과로 담아서 반환하고, 그 외 예외는 그대로 재발생시키는 asyncio.gather."""
     return await asyncio.gather(*coros, return_exceptions=True)
 
 
 async def _crawl_pagination(context, start_url: str, base_netloc: str, first_links: list,
                              pages: list, warnings: list, visited: set,
                              max_pages: int, page_timeout_ms: int, semaphore) -> list:
-    """Parallel BFS: each round fetches every list page in the current frontier
-    concurrently, then expands to the next round from newly-discovered list links."""
+    """병렬 BFS: 매 라운드마다 현재 프론티어의 목록 페이지를 모두 동시에 조회한 뒤,
+    새로 발견된 목록 링크로 다음 라운드를 구성한다."""
     frontier = [u for u in first_links if _looks_like_pagination(u, start_url)]
     detail = [u for u in first_links if not _looks_like_pagination(u, start_url)]
     seen_lists = set(frontier) | {start_url}
@@ -235,7 +248,7 @@ async def _crawl_pagination(context, start_url: str, base_netloc: str, first_lin
 
 async def _fetch_details(context, urls: list, visited: set, pages: list, warnings: list,
                           max_pages: int, page_timeout_ms: int, semaphore) -> None:
-    """Fetch every detail/leaf URL as one parallel batch, respecting max_pages."""
+    """max_pages 한도를 지키면서 상세/리프 URL을 한 번의 병렬 배치로 조회한다."""
     todo = [u for u in urls if u not in visited]
     if not todo:
         return
@@ -261,6 +274,8 @@ async def _fetch_details(context, urls: list, visited: set, pages: list, warning
 
 
 async def _detect_strategy(page, start_url: str, base_netloc: str, content_links: list) -> str:
+    """페이지네이션 링크, "더 보기" 버튼, 스크롤 시 링크 증가 여부 순으로 확인해
+    strategy="auto"일 때 사용할 순회 전략을 자동 판별한다."""
     if any(_looks_like_pagination(u, start_url) for u in content_links):
         return "pagination"
     if await _find_load_more(page) is not None:
@@ -275,6 +290,8 @@ async def _detect_strategy(page, start_url: str, base_netloc: str, content_links
 
 async def _crawl_async(start_url: str, max_pages: int, strategy: str,
                         page_timeout_ms: int, concurrency: int) -> dict:
+    """실제 크롤링 본체: 브라우저를 띄우고 시작 페이지를 조회한 뒤,
+    선택된 전략(pagination/infinite/single)에 맞게 상세 페이지들을 마저 조회한다."""
     base_netloc = urlparse(start_url).netloc
     pages, warnings = [], []
     visited = {start_url}
@@ -316,6 +333,7 @@ async def _crawl_async(start_url: str, max_pages: int, strategy: str,
 def crawl(start_url: str, max_pages: int = DEFAULT_MAX_PAGES,
           strategy: str = "auto", page_timeout_ms: int = NAV_TIMEOUT_MS,
           concurrency: int = DEFAULT_CONCURRENCY) -> dict:
+    """비동기 크롤링을 동기 함수로 감싼 공개 진입점."""
     return asyncio.run(_crawl_async(start_url, max_pages, strategy, page_timeout_ms, concurrency))
 
 

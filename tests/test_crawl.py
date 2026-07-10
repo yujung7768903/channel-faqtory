@@ -1,6 +1,6 @@
-"""Assert-based self-check for scripts/crawl.py.
-Requires: python3 -m playwright install chromium
-Run: python3 tests/test_crawl.py
+"""scripts/crawl.py에 대한 assert 기반 자체 점검 테스트.
+필요: python3 -m playwright install chromium
+실행: python3 tests/test_crawl.py
 """
 import http.server
 import os
@@ -12,6 +12,7 @@ import crawl as cr
 
 
 def _start_server_dir(subdir="crawl_site"):
+    """tests/fixtures/<subdir>를 루트로 로컬 HTTP 서버를 띄우고 (httpd, 포트)를 반환한다."""
     directory = os.path.join(os.path.dirname(__file__), "fixtures", subdir)
 
     def handler(*args, **kwargs):
@@ -24,10 +25,13 @@ def _start_server_dir(subdir="crawl_site"):
 
 
 def _start_server():
+    """기본 fixture인 crawl_site로 서버를 띄운다."""
     return _start_server_dir("crawl_site")
 
 
 def test_crawl_follows_depth1_same_domain_and_captures_scroll_content():
+    # 같은 도메인의 1홉 링크만 따라가고, 타 도메인(example.com) 링크는 제외되며,
+    # 스크롤로 지연 로딩되는 콘텐츠도 인식하는지 확인한다.
     httpd, port = _start_server()
     try:
         base = f"http://127.0.0.1:{port}"
@@ -46,6 +50,7 @@ def test_crawl_follows_depth1_same_domain_and_captures_scroll_content():
 
 
 def test_crawl_respects_max_pages():
+    # max_pages 한도에 도달하면 크롤링을 멈추고 경고를 남기는지 확인한다.
     httpd, port = _start_server()
     try:
         result = cr.crawl(f"http://127.0.0.1:{port}/index.html", max_pages=1)
@@ -56,6 +61,7 @@ def test_crawl_respects_max_pages():
 
 
 def test_excludes_nav_links():
+    # nav/header/footer/aside 영역의 링크(예: "noise")는 본문 링크 추출에서 제외되는지 확인한다.
     httpd, port = _start_server()
     try:
         base = f"http://127.0.0.1:{port}"
@@ -68,6 +74,7 @@ def test_excludes_nav_links():
 
 
 def test_single_strategy_reports_strategy_field():
+    # 페이지네이션/무한스크롤 신호가 없는 사이트는 strategy="single"로 판별되는지 확인한다.
     httpd, port = _start_server()
     try:
         base = f"http://127.0.0.1:{port}"
@@ -79,6 +86,7 @@ def test_single_strategy_reports_strategy_field():
 
 
 def test_looks_like_pagination_query_and_path():
+    # 쿼리 파라미터(page=N)나 경로(/page/N) 변화로 페이지네이션 링크를 판별하는지 확인한다.
     s = "https://x.com/board/faq/list.html?board_no=2"
     assert cr._looks_like_pagination("https://x.com/board/faq/list.html?board_no=2&page=2", s)
     assert cr._looks_like_pagination("https://x.com/board/faq/list.html?board_no=2&page=3", s)
@@ -89,6 +97,7 @@ def test_looks_like_pagination_query_and_path():
 
 
 def test_pagination_bfs_partitions_links():
+    # 첫 라운드에서 발견된 링크가 목록(페이지네이션)과 상세 링크로 올바르게 나뉘는지 확인한다.
     s = "https://x.com/list?b=2"
     first = ["https://x.com/list?b=2&page=2", "https://x.com/a/1/", "https://x.com/a/2/"]
     detail = [u for u in first if not cr._looks_like_pagination(u, s)]
@@ -98,6 +107,8 @@ def test_pagination_bfs_partitions_links():
 
 
 def test_pagination_collects_details_and_excludes_nav():
+    # 페이지네이션 전략으로 여러 목록 페이지를 거쳐 상세 페이지를 모으고,
+    # 관련 없는 링크(/product/)는 제외되는지 확인한다.
     httpd, port = _start_server_dir("paginated_site")
     try:
         base = f"http://127.0.0.1:{port}"
@@ -114,6 +125,7 @@ def test_pagination_collects_details_and_excludes_nav():
 
 
 def test_infinite_expands_and_collects_details():
+    # 무한스크롤 사이트에서 "더 보기"를 반복 확장해 상세 페이지들을 모으는지 확인한다.
     httpd, port = _start_server_dir("infinite_site")
     try:
         base = f"http://127.0.0.1:{port}"
@@ -127,6 +139,7 @@ def test_infinite_expands_and_collects_details():
 
 
 def test_strategy_override_forces_single_on_paginated():
+    # 페이지네이션 사이트라도 strategy="single"을 명시하면 자동 판별을 건너뛰는지 확인한다.
     httpd, port = _start_server_dir("paginated_site")
     try:
         base = f"http://127.0.0.1:{port}"
@@ -137,6 +150,7 @@ def test_strategy_override_forces_single_on_paginated():
 
 
 def test_reveals_hidden_accordion_and_details_content():
+    # 네이티브 <details>와 CSS로 접힌 아코디언 속 답변이 강제로 펼쳐져 텍스트에 포함되는지 확인한다.
     httpd, port = _start_server_dir("hidden_faq_site")
     try:
         base = f"http://127.0.0.1:{port}"
@@ -149,6 +163,7 @@ def test_reveals_hidden_accordion_and_details_content():
 
 
 def test_max_pages_caps_pagination():
+    # 페이지네이션 전략에서도 max_pages 한도에 도달하면 멈추고 경고를 남기는지 확인한다.
     httpd, port = _start_server_dir("paginated_site")
     try:
         base = f"http://127.0.0.1:{port}"
