@@ -101,10 +101,10 @@ flowchart TD
 
 5. **문서 생성**
 
-프로젝트 루트에 `campaign-plan/` 디렉터리를 만들고, `campaign_{slug}_{yyyyMMddHHmmss}.md`(실행 시각 기준, `slug`는 목표를 짧게 요약한 파일명 안전 문자열 — 공백은 하이픈으로 치환)로 저장하세요.
+프로젝트 루트에 `output/campaign-plan/` 디렉터리를 만들고, `campaign_{slug}_{yyyyMMddHHmmss}.md`(실행 시각 기준, `slug`는 목표를 짧게 요약한 파일명 안전 문자열 — 공백은 하이픈으로 치환)로 저장하세요.
 
 ```bash
-mkdir -p ./campaign-plan
+mkdir -p ./output/campaign-plan
 TS="$(date +%Y%m%d%H%M%S)"
 ```
 

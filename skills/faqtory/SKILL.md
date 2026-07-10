@@ -62,15 +62,15 @@ python3 "$PLUGIN_ROOT/scripts/crawl.py" "<사용자가 입력한 URL>" --output 
 
 4. **엑셀 생성**
 
-프로젝트 루트에 `bulk-fqa-from-url/` 디렉터리를 만들고, 그 안에 `fqa_{lang}_{yyyyMMddHHmmss}.xlsx` (실행 시각 기준)로 저장하세요. `{lang}`은 3단계에서 저장해 둔 `/tmp/faqtory_lang.txt` 값을 그대로 씁니다 (다시 셀 필요 없음).
+프로젝트 루트에 `output/bulk-fqa-from-url/` 디렉터리를 만들고, 그 안에 `fqa_{lang}_{yyyyMMddHHmmss}.xlsx` (실행 시각 기준)로 저장하세요. `{lang}`은 3단계에서 저장해 둔 `/tmp/faqtory_lang.txt` 값을 그대로 씁니다 (다시 셀 필요 없음).
 
 ```bash
-mkdir -p ./bulk-fqa-from-url
+mkdir -p ./output/bulk-fqa-from-url
 TS="$(date +%Y%m%d%H%M%S)"
 LANG_CODE="$(cat /tmp/faqtory_lang.txt)"
 python3 "$PLUGIN_ROOT/scripts/write_excel.py" /tmp/faqtory_entries.json \
   --template "$PLUGIN_ROOT/assets/faq_upload_template_ko.xlsx" \
-  --output-prefix "./bulk-fqa-from-url/fqa_${LANG_CODE}_${TS}"
+  --output-prefix "./output/bulk-fqa-from-url/fqa_${LANG_CODE}_${TS}"
 ```
 
 - 1,000행 초과 시 자동으로 여러 파일(`fqa_${LANG_CODE}_${TS}_1.xlsx`, `fqa_${LANG_CODE}_${TS}_2.xlsx`, ...)로 분할됩니다.

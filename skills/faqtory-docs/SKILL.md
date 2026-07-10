@@ -57,10 +57,10 @@ FAQ 추출을 시작하기 전, `AskUserQuestion` 도구로 다음을 사용자�
 - `publishState`: 항상 `"unpublished"` (사람 검토 전 자동 공개 방지)
 - 여러 항목에서 동일/유사한 질문은 하나로 합치세요 (중복 제거)
 
-**(3단계에서 "예"를 선택한 경우에만)** 각 항목을 Read로 읽은 직후, 그 내용을 바탕으로 텍스트를 `./bulk-fqa-from-docs/text/<원본 파일명 stem>.txt`로 Write하세요 (PDF 청크처럼 같은 파일에서 여러 항목이 나올 경우 `<stem>_p<시작페이지>-<끝페이지>.txt`처럼 겹치지 않게 구분). 그리고 각 항목에서 몇 건의 FAQ가 나왔는지 메모해 두었다가, `/tmp/faqtory_entries.json` 저장 직후 같은 자리에서 `/tmp/faqtory_docs_sources.json`에 다음 형태로 저장하세요 (faqtory-audio 스킬의 `transcribe.py` `file_statuses`와 동일한 포맷이며, write_excel.py가 `--transcript-json`으로 그대로 지원합니다):
+**(3단계에서 "예"를 선택한 경우에만)** 각 항목을 Read로 읽은 직후, 그 내용을 바탕으로 텍스트를 `./output/bulk-fqa-from-docs/text/<원본 파일명 stem>.txt`로 Write하세요 (PDF 청크처럼 같은 파일에서 여러 항목이 나올 경우 `<stem>_p<시작페이지>-<끝페이지>.txt`처럼 겹치지 않게 구분). 그리고 각 항목에서 몇 건의 FAQ가 나왔는지 메모해 두었다가, `/tmp/faqtory_entries.json` 저장 직후 같은 자리에서 `/tmp/faqtory_docs_sources.json`에 다음 형태로 저장하세요 (faqtory-audio 스킬의 `transcribe.py` `file_statuses`와 동일한 포맷이며, write_excel.py가 `--transcript-json`으로 그대로 지원합니다):
 
 ```json
-{"file_statuses": [{"file": "<원본 파일명>", "status": "텍스트: bulk-fqa-from-docs/text/<stem>.txt · FAQ <N>건"}, ...]}
+{"file_statuses": [{"file": "<원본 파일명>", "status": "텍스트: output/bulk-fqa-from-docs/text/<stem>.txt · FAQ <N>건"}, ...]}
 ```
 
 **병렬 처리 (항목 9개 이상일 때)**: 최종 결과는 manifest의 `items[]` 순서를 그대로 유지해야 합니다. 4개 배치로 나눌 때 **반드시 원래 순서를 유지한 연속 구간으로 자르세요 — 라운드로빈 분할 금지**. 한 메시지에서 `Agent` 도구(subagent_type: general-purpose)를 4번 동시 호출해 배치마다 하나씩 위임하세요. 각 서브에이전트 프롬프트에는 다음을 반드시 포함하세요:
@@ -81,20 +81,20 @@ FAQ 추출을 시작하기 전, `AskUserQuestion` 도구로 다음을 사용자�
 
 5. **엑셀 생성**
 
-프로젝트 루트에 `bulk-fqa-from-docs/` 디렉터리를 만들고, 그 안에 `fqa_{lang}_{yyyyMMddHHmmss}.xlsx` (실행 시각 기준)로 저장하세요. 3단계에서 "예"를 선택했다면 `bulk-fqa-from-docs/text/`도 함께 만들고 `--transcript-json`으로 출처 요약 시트를 추가하세요.
+프로젝트 루트에 `output/bulk-fqa-from-docs/` 디렉터리를 만들고, 그 안에 `fqa_{lang}_{yyyyMMddHHmmss}.xlsx` (실행 시각 기준)로 저장하세요. 3단계에서 "예"를 선택했다면 `output/bulk-fqa-from-docs/text/`도 함께 만들고 `--transcript-json`으로 출처 요약 시트를 추가하세요.
 
 ```bash
-mkdir -p ./bulk-fqa-from-docs
+mkdir -p ./output/bulk-fqa-from-docs
 TS="$(date +%Y%m%d%H%M%S)"
 LANG_CODE="$(cat /tmp/faqtory_lang.txt)"
 EXTRA_ARGS=()
 if [ "<3단계 응답이 '예'였다면>" = "예" ]; then
-  mkdir -p ./bulk-fqa-from-docs/text
+  mkdir -p ./output/bulk-fqa-from-docs/text
   EXTRA_ARGS+=(--transcript-json /tmp/faqtory_docs_sources.json)
 fi
 python3 "$PLUGIN_ROOT/scripts/write_excel.py" /tmp/faqtory_entries.json \
   --template "$PLUGIN_ROOT/assets/faq_upload_template_ko.xlsx" \
-  --output-prefix "./bulk-fqa-from-docs/fqa_${LANG_CODE}_${TS}" \
+  --output-prefix "./output/bulk-fqa-from-docs/fqa_${LANG_CODE}_${TS}" \
   "${EXTRA_ARGS[@]}"
 ```
 
@@ -103,4 +103,4 @@ python3 "$PLUGIN_ROOT/scripts/write_excel.py" /tmp/faqtory_entries.json \
 
 6. **요약 보고**
 
-생성된 FAQ 수, 생성된 파일 목록, manifest의 `warnings`에 담긴 스킵된 파일/손상된 PDF, 항목 개수 상한(`MAX_ITEMS`)으로 인해 제외된 파일이 있는지를 사용자에게 보고하세요. 3단계에서 "예"를 선택했다면 텍스트 파일이 저장된 위치(`bulk-fqa-from-docs/text/`)와 엑셀의 "요약" 시트에서 출처를 확인할 수 있다는 점도 함께 안내하세요.
+생성된 FAQ 수, 생성된 파일 목록, manifest의 `warnings`에 담긴 스킵된 파일/손상된 PDF, 항목 개수 상한(`MAX_ITEMS`)으로 인해 제외된 파일이 있는지를 사용자에게 보고하세요. 3단계에서 "예"를 선택했다면 텍스트 파일이 저장된 위치(`output/bulk-fqa-from-docs/text/`)와 엑셀의 "요약" 시트에서 출처를 확인할 수 있다는 점도 함께 안내하세요.

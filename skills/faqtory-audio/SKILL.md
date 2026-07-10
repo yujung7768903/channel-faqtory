@@ -61,15 +61,15 @@ python3 "$PLUGIN_ROOT/scripts/transcribe.py" "<사용자가 입력한 zip 경로
 
 4. **엑셀 생성**
 
-프로젝트 루트에 `bulk-fqa-from-audio/` 디렉터리를 만들고, 그 안에 `fqa_{lang}_{yyyyMMddHHmmss}.xlsx` (실행 시각 기준)로 저장하세요.
+프로젝트 루트에 `output/bulk-fqa-from-audio/` 디렉터리를 만들고, 그 안에 `fqa_{lang}_{yyyyMMddHHmmss}.xlsx` (실행 시각 기준)로 저장하세요.
 
 ```bash
-mkdir -p ./bulk-fqa-from-audio
+mkdir -p ./output/bulk-fqa-from-audio
 TS="$(date +%Y%m%d%H%M%S)"
 LANG_CODE="$(cat /tmp/faqtory_lang.txt)"
 python3 "$PLUGIN_ROOT/scripts/write_excel.py" /tmp/faqtory_entries.json \
   --template "$PLUGIN_ROOT/assets/faq_upload_template_ko.xlsx" \
-  --output-prefix "./bulk-fqa-from-audio/fqa_${LANG_CODE}_${TS}"
+  --output-prefix "./output/bulk-fqa-from-audio/fqa_${LANG_CODE}_${TS}"
 ```
 
 - 1,000행 초과 시 자동으로 여러 파일로 분할됩니다.
