@@ -11,7 +11,11 @@ __pycache__/
 # Log
 logs
 
+# venv
 venv
+
+# sample
+sample
 
 # Skill outputs
 output/
