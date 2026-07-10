@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "channel-talk-integration": {
+      "command": "npx",
+      "args": ["@channel.io/channel-talk-integration-mcp@latest"]
+    }
+  }
+}
