@@ -101,12 +101,14 @@ python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
+#### Claude code
 ```shell
-# Claude Code
 /plugin marketplace add /path/to/channel-faqtory
 /plugin install channel-faqtory@channel-faqtory
+```
 
-# Codex
+#### Codex
+```shell
 codex plugin marketplace add /path/to/channel-faqtory
 codex plugin add channel-faqtory@channel-faqtory
 ```
