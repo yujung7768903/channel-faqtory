@@ -122,6 +122,7 @@ codex plugin add channel-faqtory@channel-faqtory
 | 케이스 | 요청 예시 |
 |---|---|
 | Claude Code 슬래시 명령 | `/faqtory <url>` |
+| codex 명령 | `@Channel-FAQtory https://verishshop.com/pages/frequently-asked-questions` |
 | 자연어 요청 (Claude Code / Codex 공통) | "이 URL로 채널톡 FAQ 엑셀 만들어줘: `<url>`" |
 
 ### 음성 녹음 FAQ 추출 (`faqtory-audio`)
