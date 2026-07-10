@@ -10,7 +10,7 @@
 상태를 가진 페이지에서 "더 보기"를 반복 클릭해야 하기 때문). 다만 그렇게 발견된
 상세 페이지들은 다른 전략과 마찬가지로 병렬로 조회한다.
 
-실행: python3 scripts/crawl.py <url> [--max-pages N] [--concurrency N]
+실행: python3 src/scripts/crawl.py <url> [--max-pages N] [--concurrency N]
      [--strategy auto|single|pagination|infinite] [--page-timeout MS] [--output PATH]
 """
 import argparse

@@ -4,7 +4,7 @@
 이후 에이전트 단계에서 매니페스트의 각 항목 경로(PDF는 페이지 범위도)를
 Read 도구로 직접 호출해 소비한다.
 
-실행: python3 scripts/scan_docs.py <path> [--output PATH]
+실행: python3 src/scripts/scan_docs.py <path> [--output PATH]
 """
 import argparse
 import sys
@@ -49,7 +49,7 @@ def _discover_files(root: Path) -> list:
 
 def _safe_extract(zf: zipfile.ZipFile, extract_dir: Path) -> None:
     """zip-slip(CWE-22) 방지와 압축 해제 용량 제한을 적용한 뒤 안전하게 압축을 푼다."""
-    # ponytail: zip-slip 방지 — scripts/transcribe.py의 _safe_extract와 동일한
+    # ponytail: zip-slip 방지 — src/scripts/transcribe.py의 _safe_extract와 동일한
     # 방식이다; zip 항목은 신뢰할 수 없는 사용자 입력이고, extractall()만으로는
     # "../" 경로가 extract_dir 밖으로 빠져나가는 것을 막지 못한다.
     resolved_root = extract_dir.resolve()

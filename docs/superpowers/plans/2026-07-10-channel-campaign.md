@@ -4,7 +4,7 @@
 
 **Goal:** 자연어 캠페인 요청 한 문장을 입력받아 채널톡(Channel Talk) "캠페인"(마케팅 > 캠페인) 기능의 실제 설정 항목에 맞춘 11단계 캠페인 설정안 Markdown 문서를 생성하는 새 스킬 `channel-campaign`을 추가한다.
 
-**Architecture:** 순수 프롬프트 기반 스킬 — `skills/channel-campaign/SKILL.md` 하나로 완결된다. 코드/스크립트는 만들지 않는다(채널톡 캠페인에는 FAQ 엑셀 같은 공식 대량 임포트 포맷이 없으므로, 에이전트가 직접 11단계를 추론해 Markdown 문서를 작성하는 것이 산출물의 전부다). 발송 채널이 "채널톡 메시지"이고 분기가 필요할 때만 `flowchart TD` 방향의 Mermaid 다이어그램을 추가 섹션으로 포함한다.
+**Architecture:** 순수 프롬프트 기반 스킬 — `src/skills/channel-campaign/SKILL.md` 하나로 완결된다. 코드/스크립트는 만들지 않는다(채널톡 캠페인에는 FAQ 엑셀 같은 공식 대량 임포트 포맷이 없으므로, 에이전트가 직접 11단계를 추론해 Markdown 문서를 작성하는 것이 산출물의 전부다). 발송 채널이 "채널톡 메시지"이고 분기가 필요할 때만 `flowchart TD` 방향의 Mermaid 다이어그램을 추가 섹션으로 포함한다.
 
 **Tech Stack:** 없음 (Markdown/SKILL.md 문서 작성뿐, Python 코드 없음).
 
@@ -21,19 +21,19 @@
 
 ---
 
-## Task 1: `skills/channel-campaign/SKILL.md`
+## Task 1: `src/skills/channel-campaign/SKILL.md`
 
 **Files:**
-- Create: `skills/channel-campaign/SKILL.md`
+- Create: `src/skills/channel-campaign/SKILL.md`
 
 **Interfaces:**
 - Produces: 스킬 진입점(ARGUMENTS = 사용자의 자연어 캠페인 요청 문자열). 이후 태스크는 없으며, 이 파일이 산출물의 전부다.
 
-이 태스크는 코드가 아니라 에이전트 instruction 문서이므로 pytest 대상이 아니다 (기존 `skills/faqtory/SKILL.md`, `skills/faqtory-audio/SKILL.md`도 테스트가 없다).
+이 태스크는 코드가 아니라 에이전트 instruction 문서이므로 pytest 대상이 아니다 (기존 `src/skills/faqtory/SKILL.md`, `src/skills/faqtory-audio/SKILL.md`도 테스트가 없다).
 
 - [ ] **Step 1: Write the file**
 
-`skills/channel-campaign/SKILL.md` 새로 생성:
+`src/skills/channel-campaign/SKILL.md` 새로 생성:
 
 ```markdown
 ---
@@ -196,7 +196,7 @@ TS="$(date +%Y%m%d%H%M%S)"
 - [ ] **Step 2: Commit**
 
 ```bash
-git add skills/channel-campaign/SKILL.md
+git add src/skills/channel-campaign/SKILL.md
 git commit -m "feat: add channel-campaign skill for campaign configuration proposals"
 ```
 
@@ -245,13 +245,13 @@ git commit -m "docs: document channel-campaign skill pipeline"
 - 없음 (검증 전용 태스크, 파일 변경 없음)
 
 **Interfaces:**
-- Consumes: `skills/channel-campaign/SKILL.md` (Task 1)
+- Consumes: `src/skills/channel-campaign/SKILL.md` (Task 1)
 
-이 스킬은 코드가 없는 프롬프트 스킬이므로 pytest 대상이 아니다. 검증은 스킬을 실제로 한 번 호출해 산출물 구조를 사람이 확인하는 것으로 대체한다 (`skills/faqtory-audio/SKILL.md`의 CLI 에러 경로를 수동 확인한 것과 동일한 관례).
+이 스킬은 코드가 없는 프롬프트 스킬이므로 pytest 대상이 아니다. 검증은 스킬을 실제로 한 번 호출해 산출물 구조를 사람이 확인하는 것으로 대체한다 (`src/skills/faqtory-audio/SKILL.md`의 CLI 에러 경로를 수동 확인한 것과 동일한 관례).
 
 - [ ] **Step 1: 예시 요청으로 스킬을 직접 수행**
 
-`skills/channel-campaign/SKILL.md`의 Instructions를 그대로 따라, 아래 예시 요청에 대한 캠페인 설정안을 실제로 생성한다:
+`src/skills/channel-campaign/SKILL.md`의 Instructions를 그대로 따라, 아래 예시 요청에 대한 캠페인 설정안을 실제로 생성한다:
 
 > "최근 30일 방문 3회 이상인데 구매하지 않은 고객 대상으로 재방문 캠페인 만들어줘"
 
@@ -283,4 +283,4 @@ Expected: `campaign_*.md` 파일 1개 생성됨.
 git status --short
 ```
 
-Expected: `skills/channel-campaign/SKILL.md`, `README.md` 관련 변경은 이미 Task 1~2에서 커밋되어 나타나지 않아야 하고, `campaign-plan/` 디렉터리는 `??`(untracked)로만 보여야 한다(add하지 않음).
+Expected: `src/skills/channel-campaign/SKILL.md`, `README.md` 관련 변경은 이미 Task 1~2에서 커밋되어 나타나지 않아야 하고, `campaign-plan/` 디렉터리는 `??`(untracked)로만 보여야 한다(add하지 않음).

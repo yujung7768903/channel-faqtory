@@ -6,11 +6,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/tools/sync_plugin.sh\""
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/src/tools/sync_plugin.sh\""
           },
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/tools/verify_docs_regression.sh\"",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/src/tools/verify_docs_regression.sh\"",
             "statusMessage": "faqtory-docs 회귀 테스트 확인 중..."
           }
         ]
@@ -32,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "for i in python3 python py; do if \"$i\" -c \"\" </dev/null >/dev/null 2>&1; then exec \"$i\" \"${CLAUDE_PROJECT_DIR}/tools/save_log.py\" --tool claude-code; fi; done"
+            "command": "for i in python3 python py; do if \"$i\" -c \"\" </dev/null >/dev/null 2>&1; then exec \"$i\" \"${CLAUDE_PROJECT_DIR}/src/tools/save_log.py\" --tool claude-code; fi; done"
           }
         ]
       }
@@ -42,7 +42,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "for i in python3 python py; do if \"$i\" -c \"\" </dev/null >/dev/null 2>&1; then exec \"$i\" \"${CLAUDE_PROJECT_DIR}/tools/save_log.py\" --tool claude-code; fi; done"
+            "command": "for i in python3 python py; do if \"$i\" -c \"\" </dev/null >/dev/null 2>&1; then exec \"$i\" \"${CLAUDE_PROJECT_DIR}/src/tools/save_log.py\" --tool claude-code; fi; done"
           }
         ]
       }

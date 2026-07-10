@@ -4,7 +4,7 @@
 
 **Goal:** 고객 상담 통화 녹음 zip을 로컬 경로로 입력받아 faster-whisper(small)로 전사하고, 기존 `faqtory` 추출 규칙과 `write_excel.py`를 재사용해 채널톡 FAQ 일괄 등록용 엑셀을 생성하는 새 스킬 `faqtory-audio`를 추가한다.
 
-**Architecture:** `scripts/transcribe.py`(신규)가 zip을 안전하게 압축 해제하고 오디오 파일별로 전사한 JSON을 만든다. 그 뒤는 기존 `skills/faqtory`의 3단계(에이전트 기반 FAQ 추출)~4단계(`write_excel.py`)를 그대로 재사용하며, 출력 폴더만 `bulk-fqa-from-audio/`로 분리한다.
+**Architecture:** `src/scripts/transcribe.py`(신규)가 zip을 안전하게 압축 해제하고 오디오 파일별로 전사한 JSON을 만든다. 그 뒤는 기존 `src/skills/faqtory`의 3단계(에이전트 기반 FAQ 추출)~4단계(`write_excel.py`)를 그대로 재사용하며, 출력 폴더만 `bulk-fqa-from-audio/`로 분리한다.
 
 **Tech Stack:** Python 3.9, `faster-whisper`(지연 import), `zipfile`/`tempfile`(표준 라이브러리), 기존 `openpyxl` 기반 `write_excel.py` 무수정 재사용.
 
@@ -16,7 +16,7 @@
 - 개별 파일 디코딩 실패는 해당 파일만 skip + warnings 기록, 나머지는 계속 처리 — 스펙 "에러 처리" 절.
 - zip 압축 해제 후 임시 오디오 파일은 처리 완료 시 정리(디스크 누적 방지) — 스펙 "에러 처리" 절.
 - 출력 엑셀 저장 위치는 `./bulk-fqa-from-audio/fqa_{lang}_{timestamp}.xlsx` (URL 크롤링 결과 `bulk-fqa-from-url/`과 분리) — 스펙 "아키텍처" 절.
-- `scripts/write_excel.py`와 `skills/faqtory/SKILL.md`의 3단계 추출 규칙은 무수정 재사용 — 스펙 "범위" 절.
+- `src/scripts/write_excel.py`와 `src/skills/faqtory/SKILL.md`의 3단계 추출 규칙은 무수정 재사용 — 스펙 "범위" 절.
 - zip 압축 해제는 zip-slip(CWE-22)을 막도록 대상 경로가 추출 디렉터리 내부인지 검증한다 — 이 프로젝트의 기존 보안 관행(`write_excel.py`의 CWE-1236 수식 인젝션 방어)과 일관되게, 사용자가 준 zip은 신뢰하지 않는 입력으로 취급한다.
 
 ---
@@ -24,7 +24,7 @@
 ## Task 1: `_discover_audio_files` — 오디오 파일 필터링
 
 **Files:**
-- Create: `scripts/transcribe.py`
+- Create: `src/scripts/transcribe.py`
 - Test: `tests/test_transcribe.py`
 
 **Interfaces:**
@@ -35,7 +35,7 @@
 `tests/test_transcribe.py` 새로 생성:
 
 ```python
-"""Assert-based self-check for scripts/transcribe.py.
+"""Assert-based self-check for src/scripts/transcribe.py.
 Run: python3 tests/test_transcribe.py
 """
 import os
@@ -82,13 +82,13 @@ Expected: `ModuleNotFoundError: No module named 'transcribe'` (파일이 아직 
 
 - [ ] **Step 3: Write minimal implementation**
 
-`scripts/transcribe.py` 새로 생성:
+`src/scripts/transcribe.py` 새로 생성:
 
 ```python
 #!/usr/bin/env python3
 """Transcribe customer-call audio recordings from a zip file for FAQ extraction.
 
-Run: python3 scripts/transcribe.py <zip_path> [--model-size small] [--output PATH]
+Run: python3 src/scripts/transcribe.py <zip_path> [--model-size small] [--output PATH]
 """
 import argparse
 import json
@@ -121,7 +121,7 @@ Expected: `PASS test_discover_audio_files_filters_by_extension` followed by `1 t
 - [ ] **Step 5: Commit**
 
 ```bash
-git add scripts/transcribe.py tests/test_transcribe.py
+git add src/scripts/transcribe.py tests/test_transcribe.py
 git commit -m "feat: add audio file discovery for faqtory-audio skill"
 ```
 
@@ -130,7 +130,7 @@ git commit -m "feat: add audio file discovery for faqtory-audio skill"
 ## Task 2: zip 안전 압축 해제 + "오디오 없음" 실패 경로
 
 **Files:**
-- Modify: `scripts/transcribe.py`
+- Modify: `src/scripts/transcribe.py`
 - Test: `tests/test_transcribe.py`
 
 **Interfaces:**
@@ -179,7 +179,7 @@ Expected: `AttributeError: module 'transcribe' has no attribute 'transcribe_zip'
 
 - [ ] **Step 3: Write minimal implementation**
 
-`scripts/transcribe.py`에 추가 (기존 `_discover_audio_files` 아래):
+`src/scripts/transcribe.py`에 추가 (기존 `_discover_audio_files` 아래):
 
 ```python
 def _safe_extract(zf: zipfile.ZipFile, extract_dir: Path) -> None:
@@ -224,7 +224,7 @@ Expected: both new tests plus Task 1's test all print `PASS ...` (auto-discovere
 - [ ] **Step 5: Commit**
 
 ```bash
-git add scripts/transcribe.py tests/test_transcribe.py
+git add src/scripts/transcribe.py tests/test_transcribe.py
 git commit -m "feat: add zip-slip guard and no-audio failure path to transcribe_zip"
 ```
 
@@ -233,8 +233,8 @@ git commit -m "feat: add zip-slip guard and no-audio failure path to transcribe_
 ## Task 3: per-file 전사 + 부분 실패 시 skip/warnings
 
 **Files:**
-- Modify: `scripts/transcribe.py`
-- Modify: `requirements.txt`
+- Modify: `src/scripts/transcribe.py`
+- Modify: `src/requirements.txt`
 - Test: `tests/test_transcribe.py`
 
 **Interfaces:**
@@ -291,7 +291,7 @@ Expected: `result["recordings"] == []` (assertion fails — loop not implemented
 
 - [ ] **Step 3: Write minimal implementation**
 
-`scripts/transcribe.py`에서 `_load_model` 아래에 추가하고, `transcribe_zip`의 주석 처리된 자리를 채운다:
+`src/scripts/transcribe.py`에서 `_load_model` 아래에 추가하고, `transcribe_zip`의 주석 처리된 자리를 채운다:
 
 ```python
 def _transcribe_one(model, path: Path) -> dict:
@@ -318,7 +318,7 @@ def _transcribe_one(model, path: Path) -> dict:
                 warnings.append(f"{path.name}: {exc}")
 ```
 
-`requirements.txt`에 추가:
+`src/requirements.txt`에 추가:
 
 ```
 faster-whisper>=1.0
@@ -332,7 +332,7 @@ Expected: `PASS test_transcribe_zip_collects_text_and_skips_failed_file` along w
 - [ ] **Step 5: Commit**
 
 ```bash
-git add scripts/transcribe.py tests/test_transcribe.py requirements.txt
+git add src/scripts/transcribe.py tests/test_transcribe.py src/requirements.txt
 git commit -m "feat: transcribe audio files with per-file failure isolation"
 ```
 
@@ -341,17 +341,17 @@ git commit -m "feat: transcribe audio files with per-file failure isolation"
 ## Task 4: CLI 엔트리포인트 (`main`)
 
 **Files:**
-- Modify: `scripts/transcribe.py`
+- Modify: `src/scripts/transcribe.py`
 
 **Interfaces:**
 - Consumes: `transcribe_zip(zip_path, model_size, model=None) -> dict` (Task 3)
-- Produces: `main() -> int` CLI — `skills/faqtory-audio/SKILL.md`(Task 5)가 `python3 scripts/transcribe.py <zip> --output PATH` 형태로 호출한다.
+- Produces: `main() -> int` CLI — `src/skills/faqtory-audio/SKILL.md`(Task 5)가 `python3 src/scripts/transcribe.py <zip> --output PATH` 형태로 호출한다.
 
-크롤러(`scripts/crawl.py`)의 `main()`도 별도 유닛테스트 없이 수동 확인만 거치는 것이 이 저장소의 기존 관례이므로, 이 태스크도 동일하게 따른다.
+크롤러(`src/scripts/crawl.py`)의 `main()`도 별도 유닛테스트 없이 수동 확인만 거치는 것이 이 저장소의 기존 관례이므로, 이 태스크도 동일하게 따른다.
 
 - [ ] **Step 1: Write the implementation**
 
-`scripts/transcribe.py`의 `if __name__ == "__main__": pass`를 아래로 교체:
+`src/scripts/transcribe.py`의 `if __name__ == "__main__": pass`를 아래로 교체:
 
 ```python
 def main() -> int:
@@ -388,7 +388,7 @@ if __name__ == "__main__":
 cd /Users/User/channel-faqtory
 mkdir -p /tmp/faqtory_audio_manual_check && touch /tmp/faqtory_audio_manual_check/readme.txt
 (cd /tmp/faqtory_audio_manual_check && zip -q ../no_audio.zip readme.txt)
-python3 scripts/transcribe.py /tmp/no_audio.zip; echo "exit code: $?"
+python3 src/scripts/transcribe.py /tmp/no_audio.zip; echo "exit code: $?"
 ```
 
 Expected: stderr `no audio files found in /tmp/no_audio.zip`, `exit code: 1`.
@@ -401,21 +401,21 @@ Expected: all PASS lines, no tracebacks.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add scripts/transcribe.py
-git commit -m "feat: add CLI entrypoint for scripts/transcribe.py"
+git add src/scripts/transcribe.py
+git commit -m "feat: add CLI entrypoint for src/scripts/transcribe.py"
 ```
 
 ---
 
-## Task 5: `skills/faqtory-audio/SKILL.md`
+## Task 5: `src/skills/faqtory-audio/SKILL.md`
 
 **Files:**
-- Create: `skills/faqtory-audio/SKILL.md`
+- Create: `src/skills/faqtory-audio/SKILL.md`
 
 **Interfaces:**
-- Consumes: `scripts/transcribe.py` CLI (Task 4) — 출력 JSON 스키마 `{"recordings": [{"file", "text", "language"}], "warnings": [...]}`; `scripts/write_excel.py`(기존, 무수정) — 입력 스키마 `[{"questions": [...], "answer": str, "language": str, "publishState": str}, ...]`.
+- Consumes: `src/scripts/transcribe.py` CLI (Task 4) — 출력 JSON 스키마 `{"recordings": [{"file", "text", "language"}], "warnings": [...]}`; `src/scripts/write_excel.py`(기존, 무수정) — 입력 스키마 `[{"questions": [...], "answer": str, "language": str, "publishState": str}, ...]`.
 
-이 태스크는 코드가 아니라 에이전트 instruction 문서이므로 pytest 대상이 아니다 (기존 `skills/faqtory/SKILL.md`도 테스트가 없다). `skills/faqtory/SKILL.md`의 1·3·4·5단계 문구를 그대로 가져오고 2단계만 교체한다.
+이 태스크는 코드가 아니라 에이전트 instruction 문서이므로 pytest 대상이 아니다 (기존 `src/skills/faqtory/SKILL.md`도 테스트가 없다). `src/skills/faqtory/SKILL.md`의 1·3·4·5단계 문구를 그대로 가져오고 2단계만 교체한다.
 
 - [ ] **Step 1: Write the file**
 
@@ -499,7 +499,7 @@ python3 "$PLUGIN_ROOT/scripts/write_excel.py" /tmp/faqtory_entries.json \
 - [ ] **Step 2: Commit**
 
 ```bash
-git add skills/faqtory-audio/SKILL.md
+git add src/skills/faqtory-audio/SKILL.md
 git commit -m "feat: add faqtory-audio skill for zip-based call recording FAQ extraction"
 ```
 
@@ -518,11 +518,11 @@ git commit -m "feat: add faqtory-audio skill for zip-based call recording FAQ ex
 `README.md`의 "설치 요구사항" 코드 블록을 찾아 아래처럼 한 줄 추가:
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
-(faster-whisper는 `requirements.txt`에 이미 포함되어 있으므로 별도 설치 명령은 불필요 — `pip install -r requirements.txt`가 자동으로 포함. 이 스텝은 변경 없이 확인만 하고 넘어간다.)
+(faster-whisper는 `src/requirements.txt`에 이미 포함되어 있으므로 별도 설치 명령은 불필요 — `pip install -r src/requirements.txt`가 자동으로 포함. 이 스텝은 변경 없이 확인만 하고 넘어간다.)
 
 - [ ] **Step 2: Add a new section documenting the audio skill**
 
@@ -536,9 +536,9 @@ python3 -m playwright install chromium
 | 단계 | 담당 | 내용 |
 |---|---|---|
 | 1. 플러그인 루트 탐색 | 셸 | `faqtory`와 동일 |
-| 2. 음성 전사 | `scripts/transcribe.py` | zip을 안전하게 압축 해제(zip-slip 방어) 후 faster-whisper(`small`)로 통화별 전사. 디코딩 실패 파일은 `warnings`에 기록 후 계속 진행. 오디오 파일이 하나도 없으면 즉시 중단, 엑셀 생성 안 함 |
+| 2. 음성 전사 | `src/scripts/transcribe.py` | zip을 안전하게 압축 해제(zip-slip 방어) 후 faster-whisper(`small`)로 통화별 전사. 디코딩 실패 파일은 `warnings`에 기록 후 계속 진행. 오디오 파일이 하나도 없으면 즉시 중단, 엑셀 생성 안 함 |
 | 3. FAQ 추출 | 에이전트 (코드 아님) | `faqtory`와 동일한 질문/답변 생성 규칙을 통화 transcript에 적용. 화자 분리는 하지 않으며, 문맥으로 질문/답변을 구분 |
-| 4. 엑셀 생성 | `scripts/write_excel.py` | `faqtory`와 동일 (무수정), 저장 위치만 `bulk-fqa-from-audio/`로 분리 |
+| 4. 엑셀 생성 | `src/scripts/write_excel.py` | `faqtory`와 동일 (무수정), 저장 위치만 `bulk-fqa-from-audio/`로 분리 |
 | 5. 요약 보고 | 에이전트 | 생성된 FAQ 수, 생성 파일 목록, 스킵된 통화 수 보고 |
 
 로컬 전사이므로 API 호출 비용/횟수 제한이 없습니다. 처리 시간은 통화 길이와 CPU 성능에 비례합니다(모델을 더 정확한 것으로 바꾸고 싶으면 `--model-size medium` 등으로 오버라이드).

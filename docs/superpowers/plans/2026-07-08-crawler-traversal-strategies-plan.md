@@ -1,8 +1,8 @@
 # Crawler Traversal Strategies Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (inline) to implement this plan task-by-task. Single-file change (`scripts/crawl.py`), tightly coupled — inline execution chosen over subagent-driven. Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (inline) to implement this plan task-by-task. Single-file change (`src/scripts/crawl.py`), tightly coupled — inline execution chosen over subagent-driven. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** `scripts/crawl.py`가 게시판형 FAQ(목록→상세 + 페이지네이션)와 무한스크롤/더보기 목록에서도 답변이 있는 상세 페이지에 도달하도록, 3가지 순회 전략(single/pagination/infinite)을 공통 원시동작 위에 얹어 구현한다.
+**Goal:** `src/scripts/crawl.py`가 게시판형 FAQ(목록→상세 + 페이지네이션)와 무한스크롤/더보기 목록에서도 답변이 있는 상세 페이지에 도달하도록, 3가지 순회 전략(single/pagination/infinite)을 공통 원시동작 위에 얹어 구현한다.
 
 **Architecture:** 공통 원시동작(페이지별 스크롤 로딩 + 본문영역 링크 추출 + 상세 1홉) 위에 전략 3개. `auto` 감지 + `--strategy` 오버라이드. 전역 누적 시간제한 없이 페이지 단위 타임아웃 + max-pages로만 경계.
 
@@ -16,14 +16,14 @@
 - 전역 누적 시간제한 없음. 경계 = 페이지 단위 타임아웃(`--page-timeout`, 기본 15000ms) + `--max-pages`(기본 200) + infinite 반복 상한.
 - 시작 URL 실패 → `RuntimeError` → CLI stderr + exit 1. 개별 목록/상세 실패 → 스킵 + `warnings` 기록. max-pages 도달 → 중단 + 경고 + 지금까지 페이지 반환.
 - 하위호환: 단순 Q&A 페이지는 `single`로 감지되어 기존 depth-1과 동일 동작. 기존 테스트 유지.
-- CLI: `python3 scripts/crawl.py <url> [--max-pages N] [--strategy auto|single|pagination|infinite] [--page-timeout MS] [--output PATH]`
+- CLI: `python3 src/scripts/crawl.py <url> [--max-pages N] [--strategy auto|single|pagination|infinite] [--page-timeout MS] [--output PATH]`
 
 ---
 
 ## Task 1: 본문영역 링크 추출 + max-pages 기본값 200 (하위호환 유지)
 
 **Files:**
-- Modify: `scripts/crawl.py`
+- Modify: `src/scripts/crawl.py`
 - Test: `tests/test_crawl.py`, `tests/fixtures/crawl_site/index.html`
 
 **Interfaces:**
@@ -61,7 +61,7 @@ Expected: `test_excludes_nav_links` FAIL (현재 `_collect_links`는 nav 링크 
 
 - [ ] **Step 4: `_content_area_links` 구현, crawl에서 사용, 기본값 상향**
 
-`scripts/crawl.py`에서 `DEFAULT_MAX_PAGES = 30` → `DEFAULT_MAX_PAGES = 200`. `_collect_links`를 아래 두 함수로 교체하고, `crawl()` 안 `_collect_links(...)` 호출을 `_content_area_links(...)`로 바꾼다:
+`src/scripts/crawl.py`에서 `DEFAULT_MAX_PAGES = 30` → `DEFAULT_MAX_PAGES = 200`. `_collect_links`를 아래 두 함수로 교체하고, `crawl()` 안 `_collect_links(...)` 호출을 `_content_area_links(...)`로 바꾼다:
 
 ```python
 def _normalize_links(hrefs: list, base_url: str, base_netloc: str) -> list:
@@ -96,7 +96,7 @@ Expected: 3개 테스트 모두 PASS (기존 2 + nav 제외 1). 기존 `test_cra
 - [ ] **Step 6: 커밋**
 
 ```bash
-git add scripts/crawl.py tests/test_crawl.py tests/fixtures/crawl_site/index.html
+git add src/scripts/crawl.py tests/test_crawl.py tests/fixtures/crawl_site/index.html
 git commit -m "feat(crawl): content-area link extraction, raise max-pages to 200"
 ```
 
@@ -105,7 +105,7 @@ git commit -m "feat(crawl): content-area link extraction, raise max-pages to 200
 ## Task 2: 전략 스캐폴딩 + single 전략 + strategy 출력 필드 + CLI 옵션
 
 **Files:**
-- Modify: `scripts/crawl.py`, `tests/test_crawl.py`
+- Modify: `src/scripts/crawl.py`, `tests/test_crawl.py`
 
 **Interfaces:**
 - Consumes: `_content_area_links`.
@@ -134,7 +134,7 @@ Expected: `test_single_strategy_reports_strategy_field` FAIL — `KeyError: 'str
 
 - [ ] **Step 3: `_extract_page` 타임아웃 인자화, `_detect_strategy`(임시 single), `crawl` 재작성**
 
-`scripts/crawl.py`에서 `_extract_page`를 교체:
+`src/scripts/crawl.py`에서 `_extract_page`를 교체:
 
 ```python
 def _extract_page(page, url: str, timeout_ms: int = NAV_TIMEOUT_MS) -> dict:
@@ -226,7 +226,7 @@ Run: `/Users/User/channel-faqtory/.venv/bin/python3 tests/test_crawl.py`
 Expected: 4개 테스트 모두 PASS.
 
 ```bash
-git add scripts/crawl.py tests/test_crawl.py
+git add src/scripts/crawl.py tests/test_crawl.py
 git commit -m "feat(crawl): strategy scaffolding, single strategy, strategy output field, CLI options"
 ```
 
@@ -235,7 +235,7 @@ git commit -m "feat(crawl): strategy scaffolding, single strategy, strategy outp
 ## Task 3: pagination 전략 + 감지 + fixture + 테스트
 
 **Files:**
-- Modify: `scripts/crawl.py`, `tests/test_crawl.py`
+- Modify: `src/scripts/crawl.py`, `tests/test_crawl.py`
 - Create: `tests/fixtures/paginated_site/list1.html`, `list2.html`, `d1.html`, `d2.html`, `d3.html`
 
 **Interfaces:**
@@ -361,7 +361,7 @@ Expected: pagination 관련 테스트 FAIL (`_looks_like_pagination`/`_crawl_pag
 
 - [ ] **Step 5: 구현**
 
-`scripts/crawl.py` 상단에 `import re` 추가, 상수 추가:
+`src/scripts/crawl.py` 상단에 `import re` 추가, 상수 추가:
 
 ```python
 PAGE_PARAM_KEYS = ("page", "paged", "pageno", "page_no")
@@ -428,7 +428,7 @@ Run: `/Users/User/channel-faqtory/.venv/bin/python3 tests/test_crawl.py`
 Expected: 전체 PASS.
 
 ```bash
-git add scripts/crawl.py tests/test_crawl.py tests/fixtures/paginated_site
+git add src/scripts/crawl.py tests/test_crawl.py tests/fixtures/paginated_site
 git commit -m "feat(crawl): pagination strategy with detection and one-hop detail crawl"
 ```
 
@@ -437,7 +437,7 @@ git commit -m "feat(crawl): pagination strategy with detection and one-hop detai
 ## Task 4: infinite 전략 + 감지 + load-more + fixture + 테스트
 
 **Files:**
-- Modify: `scripts/crawl.py`, `tests/test_crawl.py`
+- Modify: `src/scripts/crawl.py`, `tests/test_crawl.py`
 - Create: `tests/fixtures/infinite_site/index.html`, `d1.html`, `d2.html`
 
 **Interfaces:**
@@ -493,7 +493,7 @@ Expected: `test_infinite_expands...` FAIL (`_find_load_more`/`_expand_infinite` 
 
 - [ ] **Step 4: 구현**
 
-`scripts/crawl.py` 상수 추가:
+`src/scripts/crawl.py` 상수 추가:
 
 ```python
 INFINITE_MAX_ITERS = 30
@@ -556,7 +556,7 @@ Run: `/Users/User/channel-faqtory/.venv/bin/python3 tests/test_crawl.py`
 Expected: 전체 PASS.
 
 ```bash
-git add scripts/crawl.py tests/test_crawl.py tests/fixtures/infinite_site
+git add src/scripts/crawl.py tests/test_crawl.py tests/fixtures/infinite_site
 git commit -m "feat(crawl): infinite scroll / load-more strategy with detection"
 ```
 
@@ -565,7 +565,7 @@ git commit -m "feat(crawl): infinite scroll / load-more strategy with detection"
 ## Task 5: --strategy 오버라이드 + max-pages 경계 테스트 + SKILL.md 갱신
 
 **Files:**
-- Modify: `tests/test_crawl.py`, `skills/faqtory/SKILL.md`
+- Modify: `tests/test_crawl.py`, `src/skills/faqtory/SKILL.md`
 
 **Interfaces:**
 - Consumes: 기존 전부.
@@ -603,7 +603,7 @@ Expected: 두 테스트 PASS (crawl이 이미 strategy 인자·max-pages 체크 
 
 - [ ] **Step 3: SKILL.md 5단계에 strategy 한 줄 추가**
 
-`skills/faqtory/SKILL.md`의 5단계 "요약 보고" 항목 목록에 추가:
+`src/skills/faqtory/SKILL.md`의 5단계 "요약 보고" 항목 목록에 추가:
 
 ```markdown
 - 크롤 결과 JSON의 `strategy` 값(single/pagination/infinite)을 최종 요약에 함께 보고하세요.
@@ -615,7 +615,7 @@ Run: `/Users/User/channel-faqtory/.venv/bin/python3 tests/test_crawl.py`
 Expected: 전체 PASS.
 
 ```bash
-git add tests/test_crawl.py skills/faqtory/SKILL.md
+git add tests/test_crawl.py src/skills/faqtory/SKILL.md
 git commit -m "test(crawl): strategy override and max-pages boundary; doc: report strategy in summary"
 ```
 

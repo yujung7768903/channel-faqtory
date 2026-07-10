@@ -12,7 +12,7 @@
 
 ## 범위
 
-- 신규: `skills/channel-campaign/SKILL.md` (에이전트 추론 전용, 코드 없음 — 고정 대량 임포트 포맷이 없어 `write_excel.py` 같은 템플릿 기반 생성 스크립트를 만들 이유가 없다)
+- 신규: `src/skills/channel-campaign/SKILL.md` (에이전트 추론 전용, 코드 없음 — 고정 대량 임포트 포맷이 없어 `write_excel.py` 같은 템플릿 기반 생성 스크립트를 만들 이유가 없다)
 - README.md에 `channel-campaign` 스킬 설명 섹션 추가
 - 스크립트/테스트 신규 없음 (SKILL.md 하나로 완결되는 순수 프롬프트 기반 스킬)
 
@@ -113,7 +113,7 @@ flowchart TD
 
 ## 파일 구조
 
-- `skills/channel-campaign/SKILL.md` 단일 파일. 기존 `skills/faqtory/SKILL.md`, `skills/faqtory-audio/SKILL.md`와 동일하게 "진행 상황 안내는 항상 한국어로" 원칙, 단계별 지시문 구조를 따른다.
+- `src/skills/channel-campaign/SKILL.md` 단일 파일. 기존 `src/skills/faqtory/SKILL.md`, `src/skills/faqtory-audio/SKILL.md`와 동일하게 "진행 상황 안내는 항상 한국어로" 원칙, 단계별 지시문 구조를 따른다.
 - 신규 스크립트/테스트 없음.
 
 ## 테스트

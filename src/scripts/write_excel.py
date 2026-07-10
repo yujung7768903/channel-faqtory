@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """구조화된 FAQ 항목 JSON으로부터 채널톡 FAQ 일괄 등록용 엑셀 파일을 생성한다.
 
-실행: python3 scripts/write_excel.py <entries_json_path> [--template PATH] [--output-prefix PREFIX]
+실행: python3 src/scripts/write_excel.py <entries_json_path> [--template PATH] [--output-prefix PREFIX]
 """
 import argparse
 import json

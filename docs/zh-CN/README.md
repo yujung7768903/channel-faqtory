@@ -20,7 +20,7 @@
 ### 环境要求
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
@@ -82,7 +82,7 @@ codex plugin remove channel-faqtory@channel-faqtory
 ```shell
 git clone https://github.com/yujung7768903/channel-faqtory.git
 cd channel-faqtory
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
@@ -102,7 +102,7 @@ codex plugin add channel-faqtory@channel-faqtory
 
 ### 生成 FAQ Excel (`faqtory`)
 
-安装插件后,只需一个 FAQ 页面 URL 即可生成 Channel Talk FAQ 批量注册 Excel。Codex 使用相同的 `skills/faqtory` 技能。
+安装插件后,只需一个 FAQ 页面 URL 即可生成 Channel Talk FAQ 批量注册 Excel。Codex 使用相同的 `src/skills/faqtory` 技能。
 
 | 场景 | 请求示例 |
 |---|---|
@@ -163,7 +163,7 @@ codex plugin add channel-faqtory@channel-faqtory
 | B. 编写 Open API 接入代码 | "写一段获取用户对话列表的代码" |
 | B. 编写 Open API 接入代码 | "写一个注册 webhook 的脚本" |
 
-MCP 服务器已捆绑在插件根目录的 `.mcp.json` 中,安装/启用插件后会自动启动,首次使用需要批准一次 MCP 服务器连接。场景 B 的代码会参考对应的 OpenAPI 规范,包含认证(`x-access-key`/`x-access-secret`)、版本请求头(`Channel-Version`)、速率限制处理。
+MCP 服务器已捆绑在仓库的 `src/.mcp.json`(插件根目录中为 `.mcp.json`) 中,安装/启用插件后会自动启动,首次使用需要批准一次 MCP 服务器连接。场景 B 的代码会参考对应的 OpenAPI 规范,包含认证(`x-access-key`/`x-access-secret`)、版本请求头(`Channel-Version`)、速率限制处理。
 
 ## 了解更多
 

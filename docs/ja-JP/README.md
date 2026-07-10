@@ -20,7 +20,7 @@ FAQ関連のURLひとつから、チャネルトーク(Channel Talk)のFAQ一括
 ### 必要環境
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
@@ -82,7 +82,7 @@ codex plugin remove channel-faqtory@channel-faqtory
 ```shell
 git clone https://github.com/yujung7768903/channel-faqtory.git
 cd channel-faqtory
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
@@ -102,7 +102,7 @@ codex plugin add channel-faqtory@channel-faqtory
 
 ### FAQ Excelの生成 (`faqtory`)
 
-プラグインをインストール後、FAQページのURLひとつからチャネルトークFAQ一括登録用Excelを生成します。Codexも同じ`skills/faqtory`スキルを参照します。
+プラグインをインストール後、FAQページのURLひとつからチャネルトークFAQ一括登録用Excelを生成します。Codexも同じ`src/skills/faqtory`スキルを参照します。
 
 | ケース | リクエスト例 |
 |---|---|
@@ -163,7 +163,7 @@ codex plugin add channel-faqtory@channel-faqtory
 | B. Open API連携コードの作成 | 「ユーザーチャット一覧を取得するコードを書いて」 |
 | B. Open API連携コードの作成 | 「Webhook登録用のスクリプトを作って」 |
 
-MCPサーバーはプラグインルートの`.mcp.json`にバンドルされているため、プラグインをインストール・有効化すると自動的に起動し、初回のみMCPサーバー接続の承認が必要です。B作業のコードは、該当のOpenAPI仕様に沿って認証(`x-access-key`/`x-access-secret`)・バージョンヘッダー(`Channel-Version`)・レート制限を反映して作成されます。
+MCPサーバーはリポジトリの`src/.mcp.json`(プラグインルート基準では`.mcp.json`)にバンドルされているため、プラグインをインストール・有効化すると自動的に起動し、初回のみMCPサーバー接続の承認が必要です。B作業のコードは、該当のOpenAPI仕様に沿って認証(`x-access-key`/`x-access-secret`)・バージョンヘッダー(`Channel-Version`)・レート制限を反映して作成されます。
 
 ## さらに詳しく
 

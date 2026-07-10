@@ -20,7 +20,7 @@
 ### ข้อกำหนดเบื้องต้น
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
@@ -82,7 +82,7 @@ codex plugin remove channel-faqtory@channel-faqtory
 ```shell
 git clone https://github.com/yujung7768903/channel-faqtory.git
 cd channel-faqtory
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
@@ -102,7 +102,7 @@ codex plugin add channel-faqtory@channel-faqtory
 
 ### สร้างไฟล์ Excel ของ FAQ (`faqtory`)
 
-หลังติดตั้งปลั๊กอินแล้ว เพียงป้อน URL ของหน้า FAQ หน้าเดียวก็สร้างไฟล์ Excel สำหรับอัปโหลด FAQ แบบกลุ่มของ Channel Talk ได้ Codex ใช้สกิล `skills/faqtory` เดียวกัน
+หลังติดตั้งปลั๊กอินแล้ว เพียงป้อน URL ของหน้า FAQ หน้าเดียวก็สร้างไฟล์ Excel สำหรับอัปโหลด FAQ แบบกลุ่มของ Channel Talk ได้ Codex ใช้สกิล `src/skills/faqtory` เดียวกัน
 
 | กรณี | ตัวอย่างคำขอ |
 |---|---|
@@ -163,7 +163,7 @@ codex plugin add channel-faqtory@channel-faqtory
 | B. เขียนโค้ดเชื่อมต่อ Open API | "เขียนโค้ดดึงรายการยูสเซอร์แชท" |
 | B. เขียนโค้ดเชื่อมต่อ Open API | "เขียนสคริปต์ลงทะเบียน webhook" |
 
-MCP server ถูกรวมไว้ในไฟล์ `.mcp.json` ที่รากของปลั๊กอิน จึงเริ่มทำงานอัตโนมัติเมื่อติดตั้ง/เปิดใช้งานปลั๊กอิน โดยต้องอนุมัติการเชื่อมต่อ MCP server เพียงครั้งเดียวในการใช้งานครั้งแรก โค้ดในกรณี B จะอ้างอิงสเปก OpenAPI ที่เกี่ยวข้อง รวมถึงการยืนยันตัวตน (`x-access-key`/`x-access-secret`) เฮดเดอร์เวอร์ชัน (`Channel-Version`) และข้อจำกัดอัตราการเรียกใช้ (rate limit)
+MCP server ถูกรวมไว้ในไฟล์ `src/.mcp.json` ในรีโพซิทอรี (ภายในรากของปลั๊กอินคือ `.mcp.json`) จึงเริ่มทำงานอัตโนมัติเมื่อติดตั้ง/เปิดใช้งานปลั๊กอิน โดยต้องอนุมัติการเชื่อมต่อ MCP server เพียงครั้งเดียวในการใช้งานครั้งแรก โค้ดในกรณี B จะอ้างอิงสเปก OpenAPI ที่เกี่ยวข้อง รวมถึงการยืนยันตัวตน (`x-access-key`/`x-access-secret`) เฮดเดอร์เวอร์ชัน (`Channel-Version`) และข้อจำกัดอัตราการเรียกใช้ (rate limit)
 
 ## เรียนรู้เพิ่มเติม
 

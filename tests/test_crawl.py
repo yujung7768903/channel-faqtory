@@ -1,4 +1,4 @@
-"""scripts/crawl.py에 대한 assert 기반 자체 점검 테스트.
+"""src/scripts/crawl.py에 대한 assert 기반 자체 점검 테스트.
 필요: python3 -m playwright install chromium
 실행: python3 tests/test_crawl.py
 """
@@ -7,7 +7,7 @@ import os
 import sys
 import threading
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src", "scripts"))
 import crawl as cr
 
 

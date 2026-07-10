@@ -15,9 +15,9 @@
 
 ## 범위
 
-- 신규: `skills/channel-workflow/SKILL.md` (에이전트 추론 전용, 코드 없음)
+- 신규: `src/skills/channel-workflow/SKILL.md` (에이전트 추론 전용, 코드 없음)
 - 신규: `docs/workflow-diagram-style.md` — Mermaid 다이어그램 스타일 가이드를 공통 문서로 분리. `channel-workflow`와 `channel-campaign` 양쪽이 이 문서를 참조한다.
-- 수정: `skills/channel-campaign/SKILL.md`의 4단계(다이어그램 스타일 규칙 본문)를 `docs/workflow-diagram-style.md` 참조로 축약 — 스타일 규칙 중복 제거.
+- 수정: `src/skills/channel-campaign/SKILL.md`의 4단계(다이어그램 스타일 규칙 본문)를 `docs/workflow-diagram-style.md` 참조로 축약 — 스타일 규칙 중복 제거.
 - 수정: `README.md`에 `channel-workflow` 스킬 설명 추가.
 - 범위 밖: 전화(IVR) 트리거 5종, 모듈형 워크플로우 — SKILL.md에 트리거 목록으로만 존재를 언급하고 상세 설계 대상에서 제외한다.
 
@@ -90,9 +90,9 @@
 
 ## 파일 구조
 
-- `skills/channel-workflow/SKILL.md` 단일 파일.
+- `src/skills/channel-workflow/SKILL.md` 단일 파일.
 - `docs/workflow-diagram-style.md` 단일 파일 (공통 스타일 가이드).
-- `skills/channel-campaign/SKILL.md` 4단계 축약 수정.
+- `src/skills/channel-campaign/SKILL.md` 4단계 축약 수정.
 - 신규 스크립트/테스트 없음.
 
 ## 테스트

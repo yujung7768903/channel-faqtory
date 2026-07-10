@@ -20,7 +20,7 @@ A Claude Code / Codex plugin that turns a single FAQ URL into an Excel file read
 ### Requirements
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
@@ -82,7 +82,7 @@ codex plugin remove channel-faqtory@channel-faqtory
 ```shell
 git clone https://github.com/yujung7768903/channel-faqtory.git
 cd channel-faqtory
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
@@ -102,7 +102,7 @@ Once installed, no extra path configuration is needed — just ask as shown belo
 
 ### Generate a FAQ Excel (`faqtory`)
 
-After installing the plugin, turn a single FAQ page URL into a Channel Talk bulk FAQ upload Excel. Codex uses the same `skills/faqtory` skill.
+After installing the plugin, turn a single FAQ page URL into a Channel Talk bulk FAQ upload Excel. Codex uses the same `src/skills/faqtory` skill.
 
 | Case | Example request |
 |---|---|
@@ -163,7 +163,7 @@ Using Channel Talk's official install MCP server (`channel-talk-integration`), t
 | B. Write Open API integration code | "Write code to fetch the user chat list" |
 | B. Write Open API integration code | "Write a script to register a webhook" |
 
-The MCP server is bundled in `.mcp.json` at the plugin root, so it starts automatically once the plugin is installed/enabled — a one-time MCP connection approval is required. Case B code follows the OpenAPI spec, including authentication (`x-access-key`/`x-access-secret`), the version header (`Channel-Version`), and rate limits.
+The MCP server is bundled in repository `src/.mcp.json` (as `.mcp.json` inside the plugin root), so it starts automatically once the plugin is installed/enabled — a one-time MCP connection approval is required. Case B code follows the OpenAPI spec, including authentication (`x-access-key`/`x-access-secret`), the version header (`Channel-Version`), and rate limits.
 
 ## Learn More
 

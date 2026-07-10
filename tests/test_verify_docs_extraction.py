@@ -1,10 +1,10 @@
-"""scripts/verify_docs_extraction.py의 missing_facts()에 대한 assert 기반 자체 점검 테스트.
+"""src/scripts/verify_docs_extraction.py의 missing_facts()에 대한 assert 기반 자체 점검 테스트.
 실행: python3 tests/test_verify_docs_extraction.py
 """
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src", "scripts"))
 from verify_docs_extraction import missing_facts
 
 

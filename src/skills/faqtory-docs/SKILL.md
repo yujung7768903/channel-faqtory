@@ -82,7 +82,7 @@ FAQ 추출을 시작하기 전, `AskUserQuestion` 도구로 다음을 사용자�
 **이 단계(추출 규칙)를 수정했다면**, `tests/fixtures/faqtory_docs/`의 픽스처 이미지로 위 절차를 실제로 한 번 돌려 `/tmp/faqtory_entries.json`을 만든 뒤 아래로 회귀를 점검하세요 (LLM 호출이 필요해 pytest 자동 실행 대상이 아님 — 프롬프트를 고칠 때만 수동으로 돌리는 체크입니다):
 
 ```bash
-python3 scripts/verify_docs_extraction.py /tmp/faqtory_entries.json \
+python3 "$PLUGIN_ROOT/scripts/verify_docs_extraction.py" /tmp/faqtory_entries.json \
   --facts tests/fixtures/faqtory_docs/expected_facts.json
 ```
 

@@ -1,4 +1,4 @@
-"""scripts/transcribe.py에 대한 assert 기반 자체 점검 테스트.
+"""src/scripts/transcribe.py에 대한 assert 기반 자체 점검 테스트.
 실행: python3 tests/test_transcribe.py
 """
 import os
@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src", "scripts"))
 import transcribe as tr
 
 
@@ -115,15 +115,18 @@ def test_transcribe_zip_rejects_oversized_zip():
 
 
 def test_transcribe_zip_wraps_model_load_failure():
-    # 테스트 환경에는 faster_whisper가 설치돼 있지 않으므로, stub 모델 없이
-    # 호출하면 "모델을 불러올 수 없음" 경로가 재현된다.
+    # faster_whisper 설치 여부와 무관하게 모델 로드 실패 경로를 재현한다.
     with tempfile.TemporaryDirectory() as tmp:
         zip_path = _make_zip(Path(tmp), {"call1.mp3": "fake"})
+        original_load_model = tr._load_model
+        tr._load_model = lambda model_size: (_ for _ in ()).throw(RuntimeError("boom"))
         try:
             tr.transcribe_zip(str(zip_path))
             assert False, "expected RuntimeError"
         except RuntimeError as exc:
             assert "failed to load whisper model" in str(exc)
+        finally:
+            tr._load_model = original_load_model
 
 
 class _StubModel:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """FAQ 추출을 위해 zip 파일 속 고객 상담 통화 녹음을 전사(transcribe)한다.
 
-실행: python3 scripts/transcribe.py <zip_path> [--model-size small] [--output PATH]
+실행: python3 src/scripts/transcribe.py <zip_path> [--model-size small] [--output PATH]
 """
 import argparse
 import shutil
@@ -26,7 +26,7 @@ MAX_UNCOMPRESSED_BYTES = 10 * 1024**3
 MAX_AUDIO_FILES = 200
 # ponytail: CPU float32에서 faster-whisper "small" 모델 기준으로 실측한
 # wall_time ≈ 0.35 × 오디오길이 (GPU/ANE 가속이 없는 일반적인 경우; 프로젝트
-# 이력의 scripts/transcribe.py 벤치마크 참고). 파일 크기(바이트)는 비트레이트가
+# 이력의 src/scripts/transcribe.py 벤치마크 참고). 파일 크기(바이트)는 비트레이트가
 # 제각각이라 처리 시간을 가늠하기엔 부정확한 지표이므로, 사용자가 고른 시간
 # 예산을 이 비율을 통해 오디오 길이 상한으로 환산한다. 하드웨어나 기본 모델이
 # 바뀌면 다시 측정해서 값을 갱신해야 한다.

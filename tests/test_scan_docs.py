@@ -1,4 +1,4 @@
-"""scripts/scan_docs.py에 대한 assert 기반 자체 점검 테스트.
+"""src/scripts/scan_docs.py에 대한 assert 기반 자체 점검 테스트.
 실행: python3 tests/test_scan_docs.py
 """
 import os
@@ -7,7 +7,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src", "scripts"))
 import scan_docs as sd
 import pypdf
 

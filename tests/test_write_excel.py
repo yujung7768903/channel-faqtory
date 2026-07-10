@@ -1,16 +1,16 @@
-"""scripts/write_excel.py에 대한 assert 기반 자체 점검 테스트.
+"""src/scripts/write_excel.py에 대한 assert 기반 자체 점검 테스트.
 실행: python3 tests/test_write_excel.py
 """
 import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src", "scripts"))
 import write_excel as we
 import openpyxl
 
 TEMPLATE = os.path.join(
-    os.path.dirname(__file__), "..", "assets", "faq_upload_template_ko.xlsx"
+    os.path.dirname(__file__), "..", "src", "assets", "faq_upload_template_ko.xlsx"
 )
 
 

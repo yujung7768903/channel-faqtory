@@ -4,7 +4,7 @@
 
 **Goal:** FAQ 관련 URL 하나를 입력하면 같은 도메인의 하위 페이지까지 수집해, 채널톡(Channel Talk) FAQ 일괄 등록용 엑셀 파일(들)을 자동 생성하는 Claude Code / Codex 겸용 플러그인을 만든다.
 
-**Architecture:** 3단계 파이프라인. `scripts/crawl.py`(Playwright)가 결정론적으로 페이지를 수집하고, FAQ 추출(질문/답변 생성)은 별도 API 호출 없이 지금 세션을 실행 중인 에이전트가 `skills/faqtory/SKILL.md` 지침에 따라 직접 수행하며, `scripts/write_excel.py`(openpyxl)가 결정론적으로 공식 템플릿 형식의 엑셀 파일(들)을 생성한다. 같은 스크립트/스킬 세트를 `.claude-plugin/`과 `.codex-plugin/`이 각각의 매니페스트로 참조해 Claude Code와 Codex 양쪽에 배포한다.
+**Architecture:** 3단계 파이프라인. `src/scripts/crawl.py`(Playwright)가 결정론적으로 페이지를 수집하고, FAQ 추출(질문/답변 생성)은 별도 API 호출 없이 지금 세션을 실행 중인 에이전트가 `src/skills/faqtory/SKILL.md` 지침에 따라 직접 수행하며, `src/scripts/write_excel.py`(openpyxl)가 결정론적으로 공식 템플릿 형식의 엑셀 파일(들)을 생성한다. 같은 스크립트/스킬 세트를 `src/.claude-plugin/`과 `src/.codex-plugin/`이 각각의 매니페스트로 참조해 Claude Code와 Codex 양쪽에 배포한다.
 
 **Tech Stack:** Python 3, Playwright(sync API, Chromium), openpyxl. 테스트 프레임워크 없음 — assert 기반 자가 점검 스크립트(`python3 tests/test_x.py`로 직접 실행).
 
@@ -26,12 +26,12 @@
 
 ---
 
-## Task 1: 엑셀 작성 스크립트 (`scripts/write_excel.py`)
+## Task 1: 엑셀 작성 스크립트 (`src/scripts/write_excel.py`)
 
 **Files:**
-- Create: `assets/faq_upload_template_ko.xlsx` (저장소 루트의 `faq_upload_template_ko.xlsx`를 이동)
-- Create: `requirements.txt`
-- Create: `scripts/write_excel.py`
+- Create: `src/assets/faq_upload_template_ko.xlsx` (저장소 루트의 `faq_upload_template_ko.xlsx`를 이동)
+- Create: `src/requirements.txt`
+- Create: `src/scripts/write_excel.py`
 - Test: `tests/test_write_excel.py`
 
 **Interfaces:**
@@ -42,16 +42,16 @@
   - `chunk_entries(entries: list[dict], size: int = 1000) -> list[list[dict]]` — `entries`를 `size` 단위로 분할, 빈 리스트 입력 시 빈 리스트 반환
   - `write_faq_files(entries: list[dict], template_path: str, output_prefix: str) -> list[str]` — 생성된 파일 경로 리스트 반환 (1개 청크면 `f"{output_prefix}.xlsx"`, 여러 개면 `f"{output_prefix}_1.xlsx"`, `f"{output_prefix}_2.xlsx"`, ...)
   - 상수: `HEADER`, `MAX_QUESTION_LEN = 100`, `MAX_ANSWER_LEN = 500`, `MAX_ROWS_PER_FILE = 1000`, `SHEET_NAME = "FAQs(Fix Me)"`
-  - CLI: `python3 scripts/write_excel.py <entries_json_path> [--template PATH] [--output-prefix PREFIX]` — entries_json_path는 `entry` 딕셔너리들의 JSON 배열. 성공 시 stdout에 `{"files": [...], "count": N}` JSON 출력 후 exit 0. entries가 빈 배열이면 stderr에 메시지 출력 후 exit 1 (파일 생성 안 함).
+  - CLI: `python3 src/scripts/write_excel.py <entries_json_path> [--template PATH] [--output-prefix PREFIX]` — entries_json_path는 `entry` 딕셔너리들의 JSON 배열. 성공 시 stdout에 `{"files": [...], "count": N}` JSON 출력 후 exit 0. entries가 빈 배열이면 stderr에 메시지 출력 후 exit 1 (파일 생성 안 함).
 
 - [ ] **Step 1: 디렉터리 준비 및 템플릿 이동**
 
 ```bash
 mkdir -p assets scripts tests
-git mv faq_upload_template_ko.xlsx assets/faq_upload_template_ko.xlsx
+git mv faq_upload_template_ko.xlsx src/assets/faq_upload_template_ko.xlsx
 ```
 
-- [ ] **Step 2: requirements.txt 작성**
+- [ ] **Step 2: src/requirements.txt 작성**
 
 ```
 openpyxl>=3.1
@@ -68,7 +68,7 @@ Expected: `Successfully installed openpyxl-...` (이미 설치돼 있으면 `Req
 `tests/test_write_excel.py` 생성:
 
 ```python
-"""Assert-based self-check for scripts/write_excel.py.
+"""Assert-based self-check for src/scripts/write_excel.py.
 Run: python3 tests/test_write_excel.py
 """
 import os
@@ -162,15 +162,15 @@ if __name__ == "__main__":
 - [ ] **Step 5: 테스트 실행하여 실패 확인**
 
 Run: `python3 tests/test_write_excel.py`
-Expected: `ModuleNotFoundError: No module named 'write_excel'` (아직 `scripts/write_excel.py`가 없으므로)
+Expected: `ModuleNotFoundError: No module named 'write_excel'` (아직 `src/scripts/write_excel.py`가 없으므로)
 
-- [ ] **Step 6: scripts/write_excel.py 구현**
+- [ ] **Step 6: src/scripts/write_excel.py 구현**
 
 ```python
 #!/usr/bin/env python3
 """Write channel-talk FAQ bulk-upload excel file(s) from structured FAQ entries JSON.
 
-Run: python3 scripts/write_excel.py <entries_json_path> [--template PATH] [--output-prefix PREFIX]
+Run: python3 src/scripts/write_excel.py <entries_json_path> [--template PATH] [--output-prefix PREFIX]
 """
 import argparse
 import json
@@ -270,17 +270,17 @@ Expected: 7개 테스트 모두 `PASS ...` 출력 후 `7 tests passed.`
 - [ ] **Step 8: 커밋**
 
 ```bash
-git add assets/faq_upload_template_ko.xlsx requirements.txt scripts/write_excel.py tests/test_write_excel.py
+git add src/assets/faq_upload_template_ko.xlsx src/requirements.txt src/scripts/write_excel.py tests/test_write_excel.py
 git commit -m "feat: add excel writer for channel talk FAQ bulk upload template"
 ```
 
 ---
 
-## Task 2: 크롤러 스크립트 (`scripts/crawl.py`)
+## Task 2: 크롤러 스크립트 (`src/scripts/crawl.py`)
 
 **Files:**
-- Modify: `requirements.txt`
-- Create: `scripts/crawl.py`
+- Modify: `src/requirements.txt`
+- Create: `src/scripts/crawl.py`
 - Create: `tests/fixtures/crawl_site/index.html`
 - Create: `tests/fixtures/crawl_site/sub.html`
 - Test: `tests/test_crawl.py`
@@ -289,12 +289,12 @@ git commit -m "feat: add excel writer for channel talk FAQ bulk upload template"
 - Consumes: 없음 (Task 1과 독립적)
 - Produces:
   - `crawl(start_url: str, max_pages: int = 30) -> dict` — 반환값 `{"pages": [{"url": str, "title": str, "text": str}, ...], "warnings": [str, ...]}`. 시작 URL 로딩 실패 시 `RuntimeError` 발생
-  - CLI: `python3 scripts/crawl.py <url> [--max-pages N] [--output PATH]` — `--output` 지정 시 해당 파일에 JSON 저장, 미지정 시 stdout에 출력. 시작 URL 실패 시 stderr 메시지 후 exit 1
+  - CLI: `python3 src/scripts/crawl.py <url> [--max-pages N] [--output PATH]` — `--output` 지정 시 해당 파일에 JSON 저장, 미지정 시 stdout에 출력. 시작 URL 실패 시 stderr 메시지 후 exit 1
   - 상수: `DEFAULT_MAX_PAGES = 30`
 
-- [ ] **Step 1: requirements.txt에 playwright 반영 확인 (Task 1에서 이미 추가됨)**
+- [ ] **Step 1: src/requirements.txt에 playwright 반영 확인 (Task 1에서 이미 추가됨)**
 
-`requirements.txt` 최종 내용:
+`src/requirements.txt` 최종 내용:
 
 ```
 openpyxl>=3.1
@@ -352,7 +352,7 @@ window.addEventListener('scroll', function () {
 `tests/test_crawl.py` 생성:
 
 ```python
-"""Assert-based self-check for scripts/crawl.py.
+"""Assert-based self-check for src/scripts/crawl.py.
 Requires: python3 -m playwright install chromium
 Run: python3 tests/test_crawl.py
 """
@@ -417,15 +417,15 @@ if __name__ == "__main__":
 - [ ] **Step 5: 테스트 실행하여 실패 확인**
 
 Run: `python3 tests/test_crawl.py`
-Expected: `ModuleNotFoundError: No module named 'crawl'` (아직 `scripts/crawl.py`가 없으므로)
+Expected: `ModuleNotFoundError: No module named 'crawl'` (아직 `src/scripts/crawl.py`가 없으므로)
 
-- [ ] **Step 6: scripts/crawl.py 구현**
+- [ ] **Step 6: src/scripts/crawl.py 구현**
 
 ```python
 #!/usr/bin/env python3
 """Crawl a start URL (same domain, depth 1) with scroll-triggered lazy-load capture.
 
-Run: python3 scripts/crawl.py <url> [--max-pages N] [--output PATH]
+Run: python3 src/scripts/crawl.py <url> [--max-pages N] [--output PATH]
 """
 import argparse
 import json
@@ -544,7 +544,7 @@ Expected: 2개 테스트 모두 `PASS ...` 출력 후 `2 tests passed.`
 - [ ] **Step 8: 커밋**
 
 ```bash
-git add requirements.txt scripts/crawl.py tests/test_crawl.py tests/fixtures
+git add src/requirements.txt src/scripts/crawl.py tests/test_crawl.py tests/fixtures
 git commit -m "feat: add same-domain depth-1 scroll-aware crawler"
 ```
 
@@ -554,13 +554,13 @@ git commit -m "feat: add same-domain depth-1 scroll-aware crawler"
 
 **Files:**
 - Create: `.claude-plugin/marketplace.json`
-- Create: `.claude-plugin/plugin.json`
-- Create: `.codex-plugin/plugin.json`
-- Create: `skills/faqtory/SKILL.md`
+- Create: `src/.claude-plugin/plugin.json`
+- Create: `src/.codex-plugin/plugin.json`
+- Create: `src/skills/faqtory/SKILL.md`
 - Create: `README.md`
 
 **Interfaces:**
-- Consumes: Task 1의 `scripts/write_excel.py` CLI (`python3 scripts/write_excel.py <entries_json> --template PATH --output-prefix PREFIX`), Task 2의 `scripts/crawl.py` CLI (`python3 scripts/crawl.py <url> --output PATH`)
+- Consumes: Task 1의 `src/scripts/write_excel.py` CLI (`python3 src/scripts/write_excel.py <entries_json> --template PATH --output-prefix PREFIX`), Task 2의 `src/scripts/crawl.py` CLI (`python3 src/scripts/crawl.py <url> --output PATH`)
 - Produces: 설치 가능한 플러그인 디렉터리 구조 (다른 태스크가 이 결과를 소비하지 않음 — 최종 배포 산출물)
 
 - [ ] **Step 1: `.claude-plugin/marketplace.json` 작성**
@@ -584,7 +584,7 @@ git commit -m "feat: add same-domain depth-1 scroll-aware crawler"
 }
 ```
 
-- [ ] **Step 2: `.claude-plugin/plugin.json` 작성**
+- [ ] **Step 2: `src/.claude-plugin/plugin.json` 작성**
 
 ```json
 {
@@ -597,7 +597,7 @@ git commit -m "feat: add same-domain depth-1 scroll-aware crawler"
 }
 ```
 
-- [ ] **Step 3: `.codex-plugin/plugin.json` 작성**
+- [ ] **Step 3: `src/.codex-plugin/plugin.json` 작성**
 
 ```json
 {
@@ -625,14 +625,14 @@ Run:
 ```bash
 python3 -c "
 import json
-for f in ['.claude-plugin/marketplace.json', '.claude-plugin/plugin.json', '.codex-plugin/plugin.json']:
+for f in ['.claude-plugin/marketplace.json', 'src/.claude-plugin/plugin.json', 'src/.codex-plugin/plugin.json']:
     json.load(open(f, encoding='utf-8'))
 print('OK')
 "
 ```
 Expected: `OK`
 
-- [ ] **Step 5: `skills/faqtory/SKILL.md` 작성**
+- [ ] **Step 5: `src/skills/faqtory/SKILL.md` 작성**
 
 ```markdown
 ---
@@ -709,20 +709,20 @@ FAQ 관련 URL 하나로 채널톡(Channel Talk) FAQ 일괄 등록용 엑셀 파
 ## 설치 요구사항
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
 ## 사용법
 
 - **Claude Code**: 이 플러그인을 설치한 뒤 `/faqtory <url>` 형태로 호출하거나, "이 URL로 채널톡 FAQ 엑셀 만들어줘: <url>"과 같이 요청하세요.
-- **Codex**: 동일한 `skills/faqtory` 스킬을 참조합니다. "이 URL로 채널톡 FAQ 엑셀 만들어줘: <url>"과 같이 요청하세요.
+- **Codex**: 동일한 `src/skills/faqtory` 스킬을 참조합니다. "이 URL로 채널톡 FAQ 엑셀 만들어줘: <url>"과 같이 요청하세요.
 
 ## 동작 방식
 
-1. `scripts/crawl.py`가 입력 URL과 같은 도메인의 depth-1 하위 페이지까지, 스크롤로 지연 로딩되는 콘텐츠까지 수집합니다 (최대 30페이지).
+1. `src/scripts/crawl.py`가 입력 URL과 같은 도메인의 depth-1 하위 페이지까지, 스크롤로 지연 로딩되는 콘텐츠까지 수집합니다 (최대 30페이지).
 2. 에이전트가 수집된 텍스트를 읽고 채널톡 FAQ 템플릿 규칙에 맞춰 질문/답변을 만듭니다.
-3. `scripts/write_excel.py`가 공식 템플릿(`assets/faq_upload_template_ko.xlsx`) 형식으로 엑셀 파일을 생성합니다. 1,000행을 넘으면 여러 파일로 나눕니다.
+3. `src/scripts/write_excel.py`가 공식 템플릿(`src/assets/faq_upload_template_ko.xlsx`) 형식으로 엑셀 파일을 생성합니다. 1,000행을 넘으면 여러 파일로 나눕니다.
 
 신규 FAQ 등록 전용이며(`id` 컬럼은 항상 빈 값), 생성 직후 사용자 검토 없이 파일을 만들고 요약 리포트를 보여줍니다.
 ```
@@ -730,7 +730,7 @@ python3 -m playwright install chromium
 - [ ] **Step 7: 커밋**
 
 ```bash
-git add .claude-plugin .codex-plugin skills README.md
+git add src/.claude-plugin src/.codex-plugin src/skills README.md
 git commit -m "feat: package channel-faqtory as Claude Code and Codex plugin"
 ```
 

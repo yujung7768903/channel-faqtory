@@ -19,7 +19,7 @@ FAQ 관련 URL 하나를 입력하면, 해당 페이지(및 필요 시 하위 �
 URL 입력
   │
   ▼
-scripts/crawl.py  (Playwright 번들 의존성)
+src/scripts/crawl.py  (Playwright 번들 의존성)
   - 같은 도메인 + depth 1 (시작 페이지에서 발견된 링크까지만 따라감)
   - 각 페이지에서 스크롤을 반복해(높이 변화 없을 때까지) 지연 로딩 콘텐츠까지 수집
   - 최대 페이지 수 상한 (기본 30) — 초과 시 중단하고 경고와 함께 계속 진행
@@ -40,8 +40,8 @@ scripts/crawl.py  (Playwright 번들 의존성)
   - 출력: 구조화된 FAQ 항목 JSON
   │
   ▼
-scripts/write_excel.py (openpyxl, 결정론적)
-  - 번들된 공식 템플릿(assets/faq_upload_template_ko.xlsx)을 베이스로 각 출력 파일을 생성 (Guide/Example 시트 포함, 공식 형식 그대로 유지)
+src/scripts/write_excel.py (openpyxl, 결정론적)
+  - 번들된 공식 템플릿(src/assets/faq_upload_template_ko.xlsx)을 베이스로 각 출력 파일을 생성 (Guide/Example 시트 포함, 공식 형식 그대로 유지)
   - question(각 100자)/answer(500자) 초과 시 하드컷 — 에이전트가 이미 요약해서 채우는 것이 기본 경로이며, 이건 마지막 안전판
   - 1,000행 초과 시 여러 파일로 분할: faq_upload_1.xlsx, faq_upload_2.xlsx, ... (파일마다 헤더 포함, 최대 1,000행)
   - 실행 후 요약 출력: 생성된 FAQ 수, 스킵된 페이지 수, 하드컷 발생 건수, 생성된 파일 목록
@@ -51,9 +51,9 @@ scripts/write_excel.py (openpyxl, 결정론적)
 
 크롤러/엑셀 스크립트와 템플릿 자산은 공용으로 한 벌만 유지하고, 각 도구는 동일한 워크플로 지침을 담은 얇은 진입점만 갖는다.
 
-- **Claude Code**: `.claude-plugin/marketplace.json` + Skill(`skills/faqtory/SKILL.md`)에 전체 워크플로와 추출 규칙(Guide 시트 규칙 반영) 기술, `/faqtory <url>` 형태로 호출
-- **Codex**: `.codex/prompts/faqtory.md`에 동일한 워크플로 지침 기술, 같은 `scripts/`, `assets/` 참조
-- **공용 자산**: `scripts/crawl.py`, `scripts/write_excel.py`, `assets/faq_upload_template_ko.xlsx`, Playwright 의존성 명시 (설치 요구사항 포함)
+- **Claude Code**: `.claude-plugin/marketplace.json` + Skill(`src/skills/faqtory/SKILL.md`)에 전체 워크플로와 추출 규칙(Guide 시트 규칙 반영) 기술, `/faqtory <url>` 형태로 호출
+- **Codex**: `.codex/prompts/faqtory.md`에 동일한 워크플로 지침 기술, 같은 `src/scripts/`, `src/assets/` 참조
+- **공용 자산**: `src/scripts/crawl.py`, `src/scripts/write_excel.py`, `src/assets/faq_upload_template_ko.xlsx`, Playwright 의존성 명시 (설치 요구사항 포함)
 
 ## 오류 처리 & 경계 조건
 

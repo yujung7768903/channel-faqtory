@@ -7,7 +7,7 @@ SKILL.md 4단계(FAQ 추출) 프롬프트를 고칠 때, 픽스처 이미지로 
 (LLM) 호출이 필요해 pytest로 자동 실행하지 않는다 — tests/test_verify_docs_extraction.py는
 아래 missing_facts()의 매칭 로직만 별도로 단위 테스트한다.
 
-실행: python3 scripts/verify_docs_extraction.py /tmp/faqtory_entries.json \
+실행: python3 src/scripts/verify_docs_extraction.py /tmp/faqtory_entries.json \
         --facts tests/fixtures/faqtory_docs/expected_facts.json
 """
 import argparse

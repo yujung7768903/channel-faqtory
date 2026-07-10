@@ -20,7 +20,7 @@ FAQ 관련 URL 하나로 채널톡(Channel Talk) FAQ 일괄 등록용 엑셀 파
 ### 요구사항
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
@@ -82,7 +82,7 @@ codex plugin remove channel-faqtory@channel-faqtory
 ```shell
 git clone https://github.com/yujung7768903/channel-faqtory.git
 cd channel-faqtory
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r src/requirements.txt
 python3 -m playwright install chromium
 ```
 
@@ -102,7 +102,7 @@ codex plugin add channel-faqtory@channel-faqtory
 
 ### FAQ 엑셀 생성 (`faqtory`)
 
-플러그인 설치 후, FAQ 페이지 URL 하나로 채널톡 FAQ 일괄 등록 엑셀을 생성합니다. Codex는 동일한 `skills/faqtory` 스킬을 참조합니다.
+플러그인 설치 후, FAQ 페이지 URL 하나로 채널톡 FAQ 일괄 등록 엑셀을 생성합니다. Codex는 동일한 `src/skills/faqtory` 스킬을 참조합니다.
 
 | 케이스 | 요청 예시 |
 |---|---|
@@ -163,7 +163,7 @@ codex plugin add channel-faqtory@channel-faqtory
 | B. Open API 연동 코드 작성 | "유저챗 목록 가져오는 코드 짜줘" |
 | B. Open API 연동 코드 작성 | "웹훅 등록하는 스크립트 만들어줘" |
 
-MCP 서버는 플러그인 루트의 `.mcp.json`에 번들되어 있어 플러그인을 설치/활성화하면 자동으로 기동되며, 최초 1회 MCP 서버 연결 승인이 필요합니다. B 작업은 해당 OpenAPI 스펙을 참고해 인증(`x-access-key`/`x-access-secret`)·버전 헤더(`Channel-Version`)·rate limit을 반영한 코드로 작성됩니다.
+MCP 서버는 리포지토리의 `src/.mcp.json`(플러그인 루트 기준 `.mcp.json`)에 번들되어 있어 플러그인을 설치/활성화하면 자동으로 기동되며, 최초 1회 MCP 서버 연결 승인이 필요합니다. B 작업은 해당 OpenAPI 스펙을 참고해 인증(`x-access-key`/`x-access-secret`)·버전 헤더(`Channel-Version`)·rate limit을 반영한 코드로 작성됩니다.
 
 ## 더 알아보기
 

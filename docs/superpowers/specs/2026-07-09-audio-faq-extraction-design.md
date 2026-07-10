@@ -6,8 +6,8 @@
 
 ## 범위
 
-- 신규: `skills/faqtory-audio/SKILL.md`, `scripts/transcribe.py`, `tests/test_transcribe.py`
-- 재사용(무수정): `scripts/write_excel.py`, `skills/faqtory/SKILL.md`의 3단계 FAQ 추출 규칙(질문/답변 필드 구성, 중복 병합, 9건 이상 시 4-배치 서브에이전트 병렬 처리)
+- 신규: `src/skills/faqtory-audio/SKILL.md`, `src/scripts/transcribe.py`, `tests/test_transcribe.py`
+- 재사용(무수정): `src/scripts/write_excel.py`, `src/skills/faqtory/SKILL.md`의 3단계 FAQ 추출 규칙(질문/답변 필드 구성, 중복 병합, 9건 이상 시 4-배치 서브에이전트 병렬 처리)
 - 화자 분리(diarization)는 하지 않는다 — 통화 전체를 하나의 텍스트로 전사하고, 질문/답변 구분은 기존과 동일하게 에이전트가 문맥으로 추론한다.
 
 ## 입력
@@ -19,7 +19,7 @@
 
 ```
 로컬 zip 경로
-   → scripts/transcribe.py
+   → src/scripts/transcribe.py
        - zip을 임시 디렉터리에 압축 해제
        - 오디오 파일별로 faster-whisper(model size: small)로 전사
          → 전체 텍스트 + 감지된 언어(ISO 639-1)
@@ -29,7 +29,7 @@
        - 통화 9건 이상이면 기존과 동일하게 4개 배치로 나눠 Agent 도구 병렬 호출
        - 통화 간 동일/유사 질문은 병합
        - 출력: /tmp/faqtory_entries.json (기존과 동일 포맷 재사용)
-   → scripts/write_excel.py (무수정)
+   → src/scripts/write_excel.py (무수정)
        - 저장 위치: ./bulk-fqa-from-audio/fqa_{lang}_{timestamp}.xlsx
        - 1,000행 초과 시 기존과 동일하게 자동 분할
 ```
@@ -46,7 +46,7 @@
 }
 ```
 
-CLI: `python3 scripts/transcribe.py <zip경로> [--model-size small] [--output PATH]`
+CLI: `python3 src/scripts/transcribe.py <zip경로> [--model-size small] [--output PATH]`
 
 - `--model-size` 기본값 `small`. 다른 크기로 바꿀 수 있게 옵션은 열어두되, 크기별 자동 선택/폴백 로직은 만들지 않는다(사용자가 필요할 때 수동 지정).
 
@@ -74,8 +74,8 @@ CLI: `python3 scripts/transcribe.py <zip경로> [--model-size small] [--output P
 
 ## 파일 구조
 
-- `scripts/transcribe.py` 단일 파일(오디오 파일 발견/필터링과 전사 호출을 함수로 분리해 테스트 가능하게 구성). 400줄 초과 시 분리 검토.
-- `skills/faqtory-audio/SKILL.md`는 기존 `skills/faqtory/SKILL.md`의 3단계(추출 규칙)~5단계(요약 보고)를 그대로 가져오되, 1~2단계만 "플러그인 루트 찾기 + zip 전사"로 교체한다.
+- `src/scripts/transcribe.py` 단일 파일(오디오 파일 발견/필터링과 전사 호출을 함수로 분리해 테스트 가능하게 구성). 400줄 초과 시 분리 검토.
+- `src/skills/faqtory-audio/SKILL.md`는 기존 `src/skills/faqtory/SKILL.md`의 3단계(추출 규칙)~5단계(요약 보고)를 그대로 가져오되, 1~2단계만 "플러그인 루트 찾기 + zip 전사"로 교체한다.
 
 ## 미결 사항 (구현 중 확정)
 

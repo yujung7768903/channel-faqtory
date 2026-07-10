@@ -2,16 +2,16 @@
 
 ## 목적
 
-`scripts/crawl.py`가 게시판형 FAQ(목록→상세 + 페이지네이션)와 무한스크롤/더보기형 목록에서도 답변이 있는 상세 페이지에 도달하도록 개선한다. verish.me 실행에서 드러난 실제 한계를 해결한다:
+`src/scripts/crawl.py`가 게시판형 FAQ(목록→상세 + 페이지네이션)와 무한스크롤/더보기형 목록에서도 답변이 있는 상세 페이지에 도달하도록 개선한다. verish.me 실행에서 드러난 실제 한계를 해결한다:
 
 1. depth-1 크롤러가 페이지 상단 글로벌 네비게이션(상품 카테고리) 링크로 30페이지 상한을 채워, 답변이 있는 `/article/faq/...` 상세 페이지에 도달하지 못함.
 2. FAQ 목록 페이지에는 질문 제목만 있고 답변이 없음 — 답변은 각 상세 페이지에 있고 목록은 페이지네이션으로 나뉨.
 
 ## 범위
 
-- 대상: `scripts/crawl.py` (와 그에 딸린 테스트/fixture). 답변 추출 로직은 여전히 에이전트의 몫이며 `skills/faqtory/SKILL.md`의 추출 규칙은 바뀌지 않는다.
-- `scripts/write_excel.py`는 변경 없음.
-- `skills/faqtory/SKILL.md`는 최소 변경: 새 출력 필드(`strategy`)를 최종 요약에 포함하도록 5단계에 한 줄 추가. 크롤 호출 명령 자체는 그대로(새 기본값이 자동 적용됨).
+- 대상: `src/scripts/crawl.py` (와 그에 딸린 테스트/fixture). 답변 추출 로직은 여전히 에이전트의 몫이며 `src/skills/faqtory/SKILL.md`의 추출 규칙은 바뀌지 않는다.
+- `src/scripts/write_excel.py`는 변경 없음.
+- `src/skills/faqtory/SKILL.md`는 최소 변경: 새 출력 필드(`strategy`)를 최종 요약에 포함하도록 5단계에 한 줄 추가. 크롤 호출 명령 자체는 그대로(새 기본값이 자동 적용됨).
 
 ## 핵심 통찰
 
@@ -53,7 +53,7 @@
 }
 ```
 
-CLI: `python3 scripts/crawl.py <url> [--max-pages N] [--strategy auto|single|pagination|infinite] [--page-timeout MS] [--output PATH]`.
+CLI: `python3 src/scripts/crawl.py <url> [--max-pages N] [--strategy auto|single|pagination|infinite] [--page-timeout MS] [--output PATH]`.
 
 ## 경계조건 / 종료
 
@@ -81,7 +81,7 @@ CLI: `python3 scripts/crawl.py <url> [--max-pages N] [--strategy auto|single|pag
 
 ## 파일 구조
 
-`scripts/crawl.py` 한 파일 유지(전략은 함수로 분리). 현재 ~117줄이며 이 개선으로 ~250~350줄 예상. 구현 중 400줄을 넘기면 전략 함수들을 `scripts/crawl_strategies.py`로 추출한다.
+`src/scripts/crawl.py` 한 파일 유지(전략은 함수로 분리). 현재 ~117줄이며 이 개선으로 ~250~350줄 예상. 구현 중 400줄을 넘기면 전략 함수들을 `src/scripts/crawl_strategies.py`로 추출한다.
 
 ## 미결 사항 (구현 중 확정)
 
